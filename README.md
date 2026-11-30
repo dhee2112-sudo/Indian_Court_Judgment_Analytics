@@ -102,9 +102,9 @@ The Python libraries used are documented in `requirements.txt`.
 
 ## Team Contributions
 
-- Member 1: Temporal analysis
-- Member 2: Inferential statistical analysis
-- Member 3: Statistical modelling and machine learning
+- Vanka Mahesh laxmi sai nag1: Temporal analysis
+- Busam Shikhar Reddy: Inferential statistical analysis
+- Sannysetty Dheemanth: Data set preparation and exploration ,Statistical modelling and machine learning
 
 ## Academic Use
 
