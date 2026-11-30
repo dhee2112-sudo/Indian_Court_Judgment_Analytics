@@ -1,6 +1,6 @@
-# A Statistical and Machine Learning Study of Judicial Disposal Patterns in the Telangana High Court (2021–2025) by Datametrics
+# A Statistical and Machine Learning Study of Judicial Disposal Patterns in the Telangana High Court (2021–2025) by Datametric
 
-## Datametrics - Team Members
+## Datametric - Team Members
 Member 1 - Vanka Mahesh laxmi sai nag
 
 Member 2 - Busam Shikhar Reddy
