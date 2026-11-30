@@ -1,6 +1,6 @@
-# A Statistical and Machine Learning Study of Judicial Disposal Patterns in the Telangana High Court (2021–2025)
+# A Statistical and Machine Learning Study of Judicial Disposal Patterns in the Telangana High Court (2021–2025) by Datametrics
 
-## Team Members
+## Datametrics - Team Members
 Member 1 - Vanka Mahesh laxmi sai nag
 
 Member 2 - Busam Shikhar Reddy
@@ -116,3 +116,9 @@ The Python libraries used are documented in `requirements.txt`.
 ## Academic Use
 
 This project was conducted for academic analysis of judicial case data. Findings should not be treated as standalone evaluations of individual judges or judicial performance.
+
+## Project Presentation
+
+The project presentation provides an overview of the research objective, dataset, methodology, statistical analysis, machine learning experiments, and key findings.
+
+🎥 **Watch the Project Presentation** - https://youtu.be/uyhhMhXeISU?feature=shared
