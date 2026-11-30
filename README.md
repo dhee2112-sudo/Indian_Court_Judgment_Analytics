@@ -1,5 +1,10 @@
 # A Statistical and Machine Learning Study of Judicial Disposal Patterns in the Telangana High Court (2021–2025)
 
+## Team Members
+Member 1 - Vanka Mahesh laxmi sai nag
+Member 2 - Busam Shikhar Reddy
+Member 3 - Sannysetty Dheemanth
+
 ## Project Overview
 
 This project investigates judicial disposal patterns in the Telangana High Court using case-level data spanning 2021–2025.
@@ -103,7 +108,7 @@ The Python libraries used are documented in `requirements.txt`.
 ## Team Contributions
 
 - Vanka Mahesh laxmi sai nag: Temporal analysis
-- Busam Shikhar Reddy: Inferential statistical analysis
+- Busam Shikhar Reddy: Inferential and statistical analysis
 - Sannysetty Dheemanth: Data set preparation and exploration ,Statistical modelling and machine learning
 
 ## Academic Use
