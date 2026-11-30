@@ -1,0 +1,3 @@
+Statistic,Manual Calculation,SciPy Calculation,Absolute Difference,Calculations Match
+Welch F-Statistic,6445.655074222837,6445.655074222837,0.0,True
+P-Value,0.0,0.0,0.0,True

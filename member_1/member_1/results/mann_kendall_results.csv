@@ -1,0 +1,3 @@
+test,trend,p_value,kendall_tau,S,sens_slope,slope_units
+Seasonal Mann-Kendall (main),no trend,1.0,0.0083,1.0,4.875,records/month per year
+Hamed-Rao modified MK (check),no trend,0.9032,-0.022,-39.0,-2.7141,records/month per month

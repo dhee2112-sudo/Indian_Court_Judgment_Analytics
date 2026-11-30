@@ -1,0 +1,4 @@
+Hypothesis,Description,Original P-Value,Bonferroni Adjusted P-Value,Holm Adjusted P-Value,Original Decision,Bonferroni Decision,Holm Decision,Interpretation Limitation
+H1,Case Type vs Disposal Outcome,0.0001,0.00030000000000000003,0.00030000000000000003,Reject H0,Reject H0,Reject H0,Potential observation dependence
+H2,Judge-Count Group vs Disposal Outcome,0.0001,0.00030000000000000003,0.00030000000000000003,Reject H0,Reject H0,Reject H0,Potential observation dependence and case mix
+H3,Monthly Entropy vs Disposal Volume,0.002530491752841141,0.0075914752585234235,0.002530491752841141,Reject H0,Reject H0,Reject H0,Conventional p-value affected by temporal dependence

@@ -1,0 +1,3 @@
+Analysis,Number of Groups,Levene Statistic,P-Value,Significance Level,Equal Variance Rejected,Decision
+Judge-Group Comparison,2,3639.285609731768,0.0,0.05,True,Reject Equal Variances
+Case-Type Comparison,27,652.9393089615295,0.0,0.05,True,Reject Equal Variances

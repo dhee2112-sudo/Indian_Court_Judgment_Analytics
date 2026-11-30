@@ -1,0 +1,4 @@
+Method,Total Comparisons,Significant Comparisons,Non-Significant Comparisons,Significant Percentage
+Unadjusted Welch Tests,351,331,20,94.30199430199431
+Holm Correction,351,322,29,91.73789173789174
+Bonferroni Correction,351,320,31,91.16809116809117

@@ -1,0 +1,30 @@
+# Main raw and processed datasets
+/data/
+
+# Large dataset copy inside Member 1
+/member_1/member_1/data/telangana_hc_analysis_2021_2025.csv
+
+# macOS files
+.DS_Store
+**/.DS_Store
+
+# Python temporary files
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Temporary files
+tempCodeRunnerFile.*
+*.tmp
+*.log
+
+# Editor files
+.vscode/
+.idea/
+
+/-u/

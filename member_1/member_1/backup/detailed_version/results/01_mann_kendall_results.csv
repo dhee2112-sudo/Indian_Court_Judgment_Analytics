@@ -1,0 +1,7 @@
+test,series,trend,reject_H0_at_0.05,p_value,z,kendall_tau,S,var_S,sen_slope,sen_CI95_low,sen_CI95_high,slope_units
+Original MK (reference only),raw,no trend,False,0.778990719787062,-0.2806345417022775,-0.025423728813559324,-45.0,24582.333333333332,-5.03125,-39.35294117647059,26.357142857142858,"disposal records/month, per month"
+Seasonal MK (PRIMARY),raw,no trend,False,1.0,0.0,0.008333333333333333,1.0,198.99999999999997,4.875,-468.0,364.0,"disposal records/month, per year"
+Correlated seasonal MK (Hirsch-Slack),raw,no trend,False,0.9778137030366272,0.02780998390775747,0.008333333333333333,1.0,1293.0,4.875,-1148.0,1210.5,"disposal records/month, per year"
+Hamed-Rao modified MK,deseasonalised,no trend,False,0.9031903641902101,-0.12163213271949938,-0.022033898305084745,-39.0,97604.65925130645,-2.7141025641025616,-57.77142857142856,50.69999999999982,"disposal records/month, per month"
+Yue-Wang modified MK,deseasonalised,no trend,False,0.8076389310800081,-0.24347308739093568,-0.022033898305084745,-39.0,24359.325989759356,-2.7141025641025616,-28.566666666666656,22.864000000000015,"disposal records/month, per month"
+Trend-free pre-whitening MK,deseasonalised,no trend,False,0.6377527989091503,-0.47084307859256286,-0.04266510812390415,-73.0,23383.666666666668,-2.7141025641025616,,,"disposal records/month, per month"

@@ -1,0 +1,5 @@
+Statistic,Manual Calculation,SciPy Calculation,Absolute Difference,Calculations Match
+t-Statistic,53.3996640405322,53.3996640405322,0.0,True
+Degrees of Freedom,43287.13821098291,43287.13821098291,0.0,True
+95% CI Lower,608.6814898944353,608.6814898944353,0.0,True
+95% CI Upper,655.0670025081258,655.0670025081258,0.0,True

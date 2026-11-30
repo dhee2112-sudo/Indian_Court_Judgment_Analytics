@@ -1,0 +1,9 @@
+check,test,statistic,df,p_value,effect_size_name,effect_size,n
+seasonality,Kruskal-Wallis (calendar month),19.58152768901611,11,0.0514208453145654,eta2_H,0.17878182685450228,60.0
+seasonality,Friedman (month within year blocks),25.67692307692309,11,0.007247484604926187,Kendall's W,0.46685314685314705,60.0
+autocorrelation,"Ljung-Box (raw, lag 1)",8.60389020485026,1,0.0033544571170653686,,,
+autocorrelation,"Ljung-Box (raw, lag 6)",14.073940883270007,6,0.028821021147981258,,,
+autocorrelation,"Ljung-Box (raw, lag 12)",22.429930264083893,12,0.0329744836293799,,,
+autocorrelation,"Ljung-Box (deseasonalised, lag 1)",21.94178123179825,1,2.810479227013766e-06,,,
+autocorrelation,"Ljung-Box (deseasonalised, lag 6)",45.637208866824814,6,3.4960165156940335e-08,,,
+autocorrelation,"Ljung-Box (deseasonalised, lag 12)",48.58843798623036,12,2.468267799569246e-06,,,

@@ -1,0 +1,19 @@
+Hypothesis,Significance Scenario,Target Power,Scenarios,Minimum_Required_Sample,Maximum_Required_Sample,Scenarios_Meeting_Requirement
+H1,Bonferroni,0.8,6,557,5562183,5
+H1,Bonferroni,0.9,6,644,6437332,5
+H1,Bonferroni,0.95,6,717,7169819,4
+H1,Original,0.8,6,464,4636181,5
+H1,Original,0.9,6,551,5500516,5
+H1,Original,0.95,6,623,6224125,5
+H2,Bonferroni,0.8,6,3319,33186456,3
+H2,Bonferroni,0.9,6,3984,39837726,3
+H2,Bonferroni,0.95,6,4566,45653510,3
+H2,Original,0.8,6,2699,26988866,3
+H2,Original,0.9,6,3327,33268166,3
+H2,Original,0.95,6,3879,38780334,3
+H3,Bonferroni,0.8,6,38,4184,1
+H3,Bonferroni,0.9,6,48,5398,1
+H3,Bonferroni,0.95,6,58,6517,1
+H3,Original,0.8,6,30,3138,2
+H3,Original,0.9,6,38,4199,1
+H3,Original,0.95,6,47,5193,1

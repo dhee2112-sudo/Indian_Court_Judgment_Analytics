@@ -1,0 +1,5 @@
+analysis,n,rows,chi2,df,p_value,cramers_v,cramers_v_bias_corrected,min_expected,cells_expected_lt5
+PRIMARY: pooled table (22 categories + OTHER),267905,23,9979.872228290571,88,0.0,0.09650328238571575,0.09607758514482274,14.241010806069315,0.0
+"Sensitivity: full 39 categories, permutation test (999 perms)",267905,39,10133.354670040828,152,0.001,0.09724252259534533,,0.14531643679662568,80.0
+Sensitivity: one record per CNR (pooled table),267881,23,9979.501544986193,88,0.0,0.09650581293887842,,,
+Sensitivity: top 5 + OTHER,267905,6,4090.360755378903,20,0.0,0.0617817778136766,,,

@@ -1,0 +1,4 @@
+,Filename,Category,File Size (Bytes),File Size (KB),Rows,Columns,File Exists,Non-Empty File,Readable CSV,Header-Only Table,SHA-256,Error Message
+3,anova_cnr_changed_pairs.csv,ANOVA Sensitivity Analysis,426,0.416015625,0,18,True,True,True,True,733e0a5385e2ce18776a8205fe7612f129af75f46c69c3b198cd209f5ec2b608,
+208,visualization_duplicate_files.csv,Visualization Verification,157,0.1533203125,0,12,True,True,True,True,c5d1c4416d932609ccc9d1d763a383b24450027dc7211fdd1152b113ce8d5c1a,
+210,visualization_invalid_files.csv,Visualization Verification,157,0.1533203125,0,12,True,True,True,True,c5d1c4416d932609ccc9d1d763a383b24450027dc7211fdd1152b113ce8d5c1a,

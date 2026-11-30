@@ -1,0 +1,2 @@
+Total Cells,Minimum Expected Frequency,Expected Frequencies Below 1,Expected Frequencies Below 5,Percentage Below 5,Conventional Expected Frequency Conditions Met,Zero Observed Cells,Preferred Inference Method
+78,0.1352059673409045,16,28,35.8974358974359,False,14,Fixed-Margin Monte Carlo

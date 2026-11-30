@@ -1,0 +1,4 @@
+Analysis,Total Records,Unique CNRs,Repeated CNR Identifiers,Records With Repeated CNRs,Excess Repeated Records,Repeated Records Removed
+Overall Valid Duration,267167,267144,23,46,23,False
+Judge-Group Comparison,267138,267115,23,46,23,False
+Case-Type Comparison,267164,267141,23,46,23,False

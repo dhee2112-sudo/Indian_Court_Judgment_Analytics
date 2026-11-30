@@ -1,0 +1,2 @@
+Hypothesis,Test,Total Records,Excluded Records,Chi-Square Statistic,Nominal Degrees of Freedom,Monte Carlo Simulations,P-Value,Significance Level,Cramer's V,Expected Cells Below 1,Expected Cells Below 5,Percentage Below 5,Conventional Assumptions Satisfied,Decision,Limitation
+Case Type vs Disposal Outcome,Monte Carlo Chi-Square,267902,3,473891.43068572204,2356,9999,0.0001,0.05,0.2157543951515547,1846,2065,84.04558404558404,False,Reject H0,Potential dependence due to repeated CNRs

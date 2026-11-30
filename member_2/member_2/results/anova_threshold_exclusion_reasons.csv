@@ -1,0 +1,8 @@
+Minimum Sample Size Threshold,Below Minimum Sample Size,Included,Invalid or Zero Variance
+2,3,57,2
+5,16,46,0
+10,20,42,0
+30,29,33,0
+100,35,27,0
+500,41,21,0
+1000,46,16,0

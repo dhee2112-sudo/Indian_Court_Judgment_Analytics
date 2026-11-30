@@ -1,0 +1,3 @@
+Analysis,Total Records,Unique CNRs,Repeated-CNR Records Excluded,Chi-Square Statistic,Monte Carlo P-Value,Cramer's V,Decision
+Original Analysis,267858,267834,0,9137.31956568552,0.0001,0.18469583252399294,Reject H0
+Repeated-CNR Sensitivity Analysis,267810,267810,48,9139.419045266886,0.0001,0.18473360288184257,Reject H0

@@ -1,0 +1,6 @@
+case_type,Count,Mean,Median,Variance,Standard_Deviation,Valid Variance
+CC(CRL),1,135.0,135.0,,,False
+COMOP,3,662.0,662.0,0.0,0.0,False
+ITC,1,7135.0,7135.0,,,False
+SARERA,1,158.0,158.0,,,False
+TRICOMAOA,2,995.0,995.0,0.0,0.0,False

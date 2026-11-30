@@ -1,0 +1,12 @@
+quantity,value
+P(Low -> Low),0.7241379310344828
+P(Low -> High),0.27586206896551724
+P(High -> Low),0.26666666666666666
+P(High -> High),0.7333333333333333
+Stationary P(Low),0.49152542372881364
+Stationary P(High),0.5084745762711864
+Expected run length Low (months),3.625
+Expected run length High (months),3.749999999999999
+Fisher exact odds ratio,7.21875
+Fisher exact p-value,0.0006557306777899719
+Transitions,59.0

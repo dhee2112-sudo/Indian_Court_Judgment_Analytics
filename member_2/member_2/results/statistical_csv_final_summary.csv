@@ -1,0 +1,19 @@
+Measure,Value
+Expected Existing CSV Files,221
+Existing CSV Files Verified,221
+Readable CSV Files,221
+Unreadable CSV Files,0
+Non-Empty CSV Files,221
+Header-Only Tables,3
+Byte-Identical Duplicate File Records,2
+Byte-Identical Duplicate Groups,1
+Statistical File Categories,16
+Essential Files Expected,38
+Essential Files Found,38
+Essential Files Readable,38
+Total Existing CSV Size (KB),9331.3388671875
+Total Existing CSV Size (MB),9.112635612487793
+PNG Files,55
+PNG Filenames Match,True
+PNG Hashes Match,True
+Original Dataset Shape Unchanged,True

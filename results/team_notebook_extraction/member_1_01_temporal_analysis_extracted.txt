@@ -1,0 +1,688 @@
+
+
+======================================================================
+CELL 1 | MARKDOWN
+======================================================================
+# Member 1: Temporal and Descriptive Analysis
+
+**Project:** A Statistical and Machine Learning Study of Judicial Disposal Patterns in the Telangana High Court (2021–2025)
+
+**Research question:** How have recorded disposal volumes and disposal-outcome distributions changed over time between 2021 and 2025?
+
+**Rules followed:** the shared CSV is only read, never changed. Tables are saved to `../results/` and charts to `../figures/`. All 39 outcome categories are kept. Counts are of *disposal records*, not unique cases.
+
+
+======================================================================
+CELL 2 | MARKDOWN
+======================================================================
+## 1. Load and validate the dataset
+
+
+======================================================================
+CELL 3 | CODE
+======================================================================
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from scipy import stats
+import pymannkendall as mk
+
+df = pd.read_csv("../data/telangana_hc_analysis_2021_2025.csv",
+                 parse_dates=["registration_date_clean", "decision_date"])
+
+print("Shape:", df.shape)                        # expected (267905, 17)
+print("Unique CNRs:", df["cnr"].nunique())       # expected 267881
+print("Repeated CNRs:", (df["cnr"].value_counts() > 1).sum())
+print("Missing decision dates:", df["decision_date"].isna().sum())
+print("Decision dates:", df["decision_date"].min().date(), "to", df["decision_date"].max().date())
+print("Outcome categories:", df["disposal_nature"].nunique())
+
+--- SAVED OUTPUT ---
+Shape: (267905, 17)
+Unique CNRs: 267881
+Repeated CNRs: 24
+Missing decision dates: 0
+Decision dates: 2021-01-04 to 2025-12-31
+Outcome categories: 39
+
+
+
+======================================================================
+CELL 4 | MARKDOWN
+======================================================================
+**Result:** The dataset matches the expected 267,905 rows, 17 columns and 267,881 unique CNRs. 24 CNRs have two records each, so a few cases are counted twice; Step 10 checks whether this matters. No decision dates are missing.
+
+
+======================================================================
+CELL 5 | MARKDOWN
+======================================================================
+## 2. Extract year and month from the decision date
+
+
+======================================================================
+CELL 6 | CODE
+======================================================================
+df["year"] = df["decision_date"].dt.year
+df["month"] = df["decision_date"].dt.month
+df["year_month"] = df["decision_date"].dt.to_period("M")
+df[["decision_date", "year", "month", "year_month"]].head(3)
+
+--- SAVED OUTPUT ---
+  decision_date  year  month year_month
+0    2021-08-25  2021      8    2021-08
+1    2021-11-10  2021     11    2021-11
+2    2021-07-15  2021      7    2021-07
+
+
+======================================================================
+CELL 7 | MARKDOWN
+======================================================================
+## 3. Annual disposal-record counts
+
+
+======================================================================
+CELL 8 | CODE
+======================================================================
+annual = df.groupby("year").agg(records=("cnr", "size"), unique_cnrs=("cnr", "nunique")).reset_index()
+annual["share_%"] = (annual["records"] / annual["records"].sum() * 100).round(2)
+annual["change_%"] = (annual["records"].pct_change() * 100).round(2)
+annual.to_csv("../results/annual_counts.csv", index=False)
+annual
+
+--- SAVED OUTPUT ---
+   year  records  unique_cnrs  share_%  change_%
+0  2021    39728        39728    14.83       NaN
+1  2022    71594        71592    26.72     80.21
+2  2023    66857        66857    24.96     -6.62
+3  2024    38931        38930    14.53    -41.77
+4  2025    50795        50791    18.96     30.47
+
+
+======================================================================
+CELL 9 | MARKDOWN
+======================================================================
+**Result:** Disposal records peaked in 2022 (71,594) and were lowest in 2024 (38,931). Totals went up and down rather than in one direction.
+
+
+======================================================================
+CELL 10 | MARKDOWN
+======================================================================
+## 4. Monthly disposal-record counts
+
+
+======================================================================
+CELL 11 | CODE
+======================================================================
+monthly = df.groupby("year_month").size().rename("records").reset_index()
+monthly["year"] = monthly["year_month"].dt.year
+monthly["month"] = monthly["year_month"].dt.month
+monthly.to_csv("../results/monthly_counts.csv", index=False)
+
+print("Months:", len(monthly), "| total records:", monthly["records"].sum())
+monthly.pivot(index="month", columns="year", values="records")
+
+--- SAVED OUTPUT ---
+Months: 60 | total records: 267905
+
+
+--- SAVED OUTPUT ---
+year   2021   2022  2023  2024  2025
+month                               
+1      1854   2693  5582  5114  4515
+2      3469   6939  5965  4790  5705
+3      3788  12158  6205  3456  5241
+4      3722   8234  5500  2894  5738
+5       211    394   259   634  1442
+6      3440   5424  5788  1651  3440
+7      3916   6035  5031  2021  3955
+8      3056   4778  7699  2539  4144
+9      3353   7423  6152  3851  5390
+10     2455   4541  5529  3402  4176
+11     5131   6423  6450  4127  3278
+12     5333   6552  6697  4452  3771
+
+
+======================================================================
+CELL 12 | MARKDOWN
+======================================================================
+**Result:** All 60 months have records. **May is very low in every year** (211–1,442 records), and March 2022 is the highest month (12,158).
+
+
+======================================================================
+CELL 13 | MARKDOWN
+======================================================================
+## 5. Descriptive statistics of monthly counts
+
+
+======================================================================
+CELL 14 | CODE
+======================================================================
+desc = monthly.groupby("year")["records"].describe().round(1)
+desc.loc["All years"] = monthly["records"].describe().round(1)
+desc["CV_%"] = (desc["std"] / desc["mean"] * 100).round(1)
+desc.to_csv("../results/monthly_descriptive_stats.csv")
+desc
+
+--- SAVED OUTPUT ---
+           count    mean     std     min     25%     50%     75%      max  \
+year                                                                        
+2021        12.0  3310.7  1373.0   211.0  2905.8  3454.5  3820.0   5333.0   
+2022        12.0  5966.2  2901.5   394.0  4718.8  6229.0  7060.0  12158.0   
+2023        12.0  5571.4  1809.7   259.0  5521.8  5876.5  6266.2   7699.0   
+2024        12.0  3244.2  1349.4   634.0  2409.5  3429.0  4208.2   5114.0   
+2025        12.0  4232.9  1224.7  1442.0  3688.2  4160.0  5278.2   5738.0   
+All years   60.0  4465.1  2107.9   211.0  3389.8  4483.5  5713.2  12158.0   
+
+           CV_%  
+year             
+2021       41.5  
+2022       48.6  
+2023       32.5  
+2024       41.6  
+2025       28.9  
+All years  47.2  
+
+
+======================================================================
+CELL 15 | MARKDOWN
+======================================================================
+**Result:** The average is 4,465 records per month. Months vary a lot (coefficient of variation 47%), and 2022 varied the most (48.6%).
+
+
+======================================================================
+CELL 16 | MARKDOWN
+======================================================================
+## 6. Disposal-outcome proportions
+
+
+======================================================================
+CELL 17 | CODE
+======================================================================
+outcomes = df["disposal_nature"].value_counts().rename("records").to_frame()
+outcomes["share_%"] = (outcomes["records"] / len(df) * 100).round(3)
+outcomes.to_csv("../results/outcome_proportions_overall.csv")
+
+by_year = pd.crosstab(df["disposal_nature"], df["year"]).loc[outcomes.index]
+by_year_pct = (by_year / by_year.sum() * 100).round(2)
+by_year.to_csv("../results/outcome_counts_by_year.csv")
+by_year_pct.to_csv("../results/outcome_percent_by_year.csv")
+
+print("Top 5 outcomes cover", outcomes["share_%"].head(5).sum().round(1), "% of records")
+by_year_pct.head(10)
+
+--- SAVED OUTPUT ---
+Top 5 outcomes cover 83.6 % of records
+
+
+--- SAVED OUTPUT ---
+year                           2021   2022   2023   2024   2025
+disposal_nature                                                
+DISPOSED OF NO COSTS          39.31  48.99  38.60  41.81  45.89
+ALLOWED NO COSTS              13.29  12.28  11.21  13.10  14.26
+DISMISSED                      7.72   9.53  12.83  11.39  10.36
+DISMISSED AS INFRUCTUOUS      11.16   8.96  10.73   8.28   8.66
+WITHDRAWN                     10.09   6.74   6.97   7.34   7.31
+CLOSED NO COSTS                8.14   3.52   8.74   7.11   5.57
+DISMISSED AS NON PROSECUTION   1.52   2.17   3.35   3.61   2.54
+DISMISSED NO COSTS             3.85   2.75   2.27   1.24   0.56
+PARTLY ALLOWED NO COSTS        0.68   2.26   2.15   2.71   1.67
+DISMISSED FOR DEFAULT          0.88   0.99   0.62   0.53   0.95
+
+
+======================================================================
+CELL 18 | MARKDOWN
+======================================================================
+**Result:** DISPOSED OF NO COSTS is the largest outcome every year (38.6–49.0%). The top 5 outcomes cover 83.6% of records. Some shares change over time: DISMISSED rose from 7.7% (2021) to 12.8% (2023), and DISMISSED NO COSTS fell from 3.9% to 0.6%.
+
+
+======================================================================
+CELL 19 | MARKDOWN
+======================================================================
+## 7. Charts
+
+
+======================================================================
+CELL 20 | CODE
+======================================================================
+# Annual bar chart
+ax = annual.plot.bar(x="year", y="records", legend=False, color="#2a78d6", figsize=(7, 4))
+ax.bar_label(ax.containers[0], fmt="{:,.0f}")
+ax.set(title="Disposal records per year", xlabel="Year", ylabel="Records")
+plt.xticks(rotation=0)
+plt.savefig("../figures/annual_counts.png", dpi=150, bbox_inches="tight")
+plt.show()
+
+# Monthly line chart, with every May marked
+x = monthly["year_month"].dt.to_timestamp()
+plt.figure(figsize=(10, 4))
+plt.plot(x, monthly["records"], color="#2a78d6", marker="o", markersize=3)
+may = monthly["month"] == 5
+plt.scatter(x[may], monthly.loc[may, "records"], color="#eb6834", zorder=3, label="May")
+plt.title("Disposal records per month, 2021–2025")
+plt.ylabel("Records")
+plt.legend()
+plt.savefig("../figures/monthly_counts.png", dpi=150, bbox_inches="tight")
+plt.show()
+
+# Outcome mix by year: top 5 outcomes + "Other" (display only)
+top5 = outcomes.index[:5]
+mix = by_year_pct.loc[top5].T
+mix["Other (34 categories)"] = 100 - mix.sum(axis=1)
+ax = mix.plot.bar(stacked=True, figsize=(9, 4.5), colormap="tab10")
+ax.set(title="Outcome mix by year (% of that year's records)", xlabel="Year", ylabel="%")
+ax.legend(bbox_to_anchor=(1, 1), fontsize=8)
+plt.xticks(rotation=0)
+plt.savefig("../figures/outcome_mix_by_year.png", dpi=150, bbox_inches="tight")
+plt.show()
+
+--- SAVED OUTPUT ---
+<Figure size 700x400 with 1 Axes>
+
+--- SAVED OUTPUT ---
+<Figure size 1000x400 with 1 Axes>
+
+--- SAVED OUTPUT ---
+<Figure size 900x450 with 1 Axes>
+
+
+======================================================================
+CELL 21 | MARKDOWN
+======================================================================
+**Result:** The charts show the 2022 peak, the May dip every year, and an outcome mix that shifts a little between years. In the outcome chart, "Other" is for display only.
+
+
+======================================================================
+CELL 22 | MARKDOWN
+======================================================================
+## 8–9. Mann–Kendall trend test and Sen's slope (Hypothesis 1)
+
+- **H0:** no monotonic trend in monthly disposal records.
+- **H1:** a monotonic increasing or decreasing trend.
+
+Mann–Kendall assumes the months are **independent**, so we first check:
+1. **Seasonality:** Friedman test, comparing months within each year.
+2. **Autocorrelation:** whether each month is linked to the previous one (Ljung–Box test).
+
+If seasonality is present, we use the **seasonal Mann–Kendall** test, which only compares the same month across years. If autocorrelation is present, we also run the **Hamed–Rao** test, which corrects for it, on the series with the seasonal pattern removed.
+
+
+======================================================================
+CELL 23 | CODE
+======================================================================
+y = monthly["records"].to_numpy(dtype=float)
+
+# Seasonality check
+table = monthly.pivot(index="year", columns="month", values="records")
+fr = stats.friedmanchisquare(*[table[m] for m in table.columns])
+print(f"Friedman: chi2 = {fr.statistic:.2f}, p = {fr.pvalue:.4f}")
+
+# Autocorrelation check
+from statsmodels.stats.diagnostic import acorr_ljungbox
+deseason = y - monthly.groupby("month")["records"].transform("mean").to_numpy()
+lag1 = pd.Series(y).autocorr(1)
+lb = acorr_ljungbox(deseason, lags=[12])
+print(f"Lag-1 autocorrelation = {lag1:.2f}; Ljung-Box (deseasonalised, lag 12) p = {lb['lb_pvalue'].iloc[0]:.4f}")
+
+--- SAVED OUTPUT ---
+Friedman: chi2 = 25.68, p = 0.0072
+
+
+--- SAVED OUTPUT ---
+Lag-1 autocorrelation = 0.37; Ljung-Box (deseasonalised, lag 12) p = 0.0000
+
+
+
+======================================================================
+CELL 24 | CODE
+======================================================================
+smk = mk.seasonal_test(y, period=12)       # main test (handles seasonality)
+hr = mk.hamed_rao_modification_test(deseason)  # check (handles autocorrelation)
+
+mk_results = pd.DataFrame({
+    "test": ["Seasonal Mann-Kendall (main)", "Hamed-Rao modified MK (check)"],
+    "trend": [smk.trend, hr.trend],
+    "p_value": [smk.p, hr.p],
+    "kendall_tau": [smk.Tau, hr.Tau],
+    "S": [smk.s, hr.s],
+    "sens_slope": [smk.slope, hr.slope],
+    "slope_units": ["records/month per year", "records/month per month"],
+}).round(4)
+mk_results.to_csv("../results/mann_kendall_results.csv", index=False)
+mk_results
+
+--- SAVED OUTPUT ---
+                            test     trend  p_value  kendall_tau     S  \
+0   Seasonal Mann-Kendall (main)  no trend   1.0000       0.0083   1.0   
+1  Hamed-Rao modified MK (check)  no trend   0.9032      -0.0220 -39.0   
+
+   sens_slope              slope_units  
+0      4.8750   records/month per year  
+1     -2.7141  records/month per month  
+
+
+======================================================================
+CELL 25 | MARKDOWN
+======================================================================
+**Result (Hypothesis 1):** Seasonality is present (Friedman p = 0.007), and so is autocorrelation (lag-1 = 0.37; Ljung–Box p < 0.001). The seasonal Mann–Kendall test was used for that reason.
+
+It found **no trend** (τ = 0.008, p = 1.00), with Sen's slope = +4.9 records/month per year, which is practically zero. The Hamed–Rao check agrees (p = 0.90). **We do not reject H0:** there is no monotonic trend in monthly disposal records from 2021 to 2025.
+
+
+======================================================================
+CELL 26 | MARKDOWN
+======================================================================
+## 10–11. Chi-square test, Cramér's V and residuals (Hypothesis 2)
+
+- **H0:** decision year and disposal outcome are independent.
+- **H1:** they are associated.
+
+**Assumption:** expected counts should be at least 5. Many rare categories fail this, so, **for this test only**, categories with an expected count below 5 in any year are combined into "OTHER". The original 39 categories are not changed anywhere else.
+
+
+======================================================================
+CELL 27 | CODE
+======================================================================
+N = by_year.values.sum()
+expected = np.outer(by_year.sum(axis=1), by_year.sum(axis=0)) / N
+print("Cells with expected < 5 before pooling:", (expected < 5).sum(), "of", expected.size)
+
+keep = by_year.index[expected.min(axis=1) >= 5]
+pooled = by_year.loc[keep].copy()
+pooled.loc["OTHER (pooled rare)"] = by_year.drop(keep).sum()
+print("Categories kept:", len(keep), "| pooled into OTHER:", len(by_year) - len(keep))
+
+chi2, p, dof, exp = stats.chi2_contingency(pooled)
+cramers_v = np.sqrt(chi2 / (N * (min(pooled.shape) - 1)))
+print(f"Chi-square = {chi2:,.1f}, df = {dof}, p = {p:.3g}, smallest expected = {exp.min():.1f}")
+print(f"Cramer's V = {cramers_v:.3f}")
+
+# Repeated CNRs check: keep one record per CNR and repeat
+one = df.drop_duplicates("cnr")
+one_tab = pd.crosstab(one["disposal_nature"].where(one["disposal_nature"].isin(keep), "OTHER"), one["year"])
+chi2_1 = stats.chi2_contingency(one_tab)[0]
+print(f"One record per CNR: Cramer's V = {np.sqrt(chi2_1 / (len(one) * 4)):.3f}")
+
+pd.DataFrame([{"chi2": chi2, "df": dof, "p_value": p, "cramers_v": cramers_v, "n": N}]).to_csv(
+    "../results/chi_square_results.csv", index=False)
+
+--- SAVED OUTPUT ---
+Cells with expected < 5 before pooling: 80 of 195
+Categories kept: 22 | pooled into OTHER: 17
+Chi-square = 9,979.9, df = 88, p = 0, smallest expected = 14.2
+Cramer's V = 0.097
+
+
+--- SAVED OUTPUT ---
+One record per CNR: Cramer's V = 0.097
+
+
+
+======================================================================
+CELL 28 | CODE
+======================================================================
+# Adjusted residuals: which cells differ most from expected (|value| > 1.96 = notable)
+row = pooled.sum(axis=1).to_numpy()[:, None] / N
+col = pooled.sum(axis=0).to_numpy()[None, :] / N
+adj_res = (pooled - exp) / np.sqrt(exp * (1 - row) * (1 - col))
+adj_res.round(2).to_csv("../results/chi_square_adjusted_residuals.csv")
+adj_res.round(1).head(10)
+
+--- SAVED OUTPUT ---
+year                          2021  2022  2023  2024  2025
+disposal_nature                                           
+DISPOSED OF NO COSTS         -17.5  35.7 -28.5  -6.6  12.9
+ALLOWED NO COSTS               4.1  -3.6 -13.0   2.9  12.0
+DISMISSED                    -19.7 -10.0  22.6   6.1  -1.2
+DISMISSED AS INFRUCTUOUS      11.6  -6.5  11.7  -9.4  -7.7
+WITHDRAWN                     21.4  -8.9  -5.9  -1.2  -1.8
+CLOSED NO COSTS               15.2 -36.9  28.3   6.0  -8.7
+DISMISSED AS NON PROSECUTION -15.2  -9.4  13.1  12.8  -1.6
+DISMISSED NO COSTS            25.1  12.8   2.3 -13.5 -27.6
+PARTLY ALLOWED NO COSTS      -19.9   7.0   4.2  11.8  -5.1
+DISMISSED FOR DEFAULT          1.7   6.5  -6.4  -6.5   4.0
+
+
+======================================================================
+CELL 29 | MARKDOWN
+======================================================================
+**Result (Hypothesis 2):** Before pooling, 80 of 195 cells had expected counts below 5, so 17 rare categories were combined into OTHER for this test only. After pooling, the smallest expected count is 14.2, so the assumption is met.
+
+χ²(88) = 9,979.9, p < 0.001, **Cramér's V = 0.097**. **We reject H0:** year and outcome are associated, but the effect is **small**. Keeping one record per CNR gives the same V (0.097), so the repeated CNRs don't change the result.
+
+The largest residuals are in 2022 (more DISPOSED OF NO COSTS, +35.7; fewer CLOSED NO COSTS, −36.9) and 2023 (the reverse). These shifts may partly reflect how outcomes were labelled.
+
+
+======================================================================
+CELL 30 | MARKDOWN
+======================================================================
+## 12. Bayesian Beta-binomial estimation
+
+For each year, *k* of *n* records have a given outcome. With a uniform **Beta(1, 1)** prior, the posterior for the share is **Beta(1 + k, 1 + n − k)**. We report the posterior mean and a 95% credible interval for the three most common outcomes, and the probability that the 2025 share is higher than the 2021 share.
+
+
+======================================================================
+CELL 31 | CODE
+======================================================================
+rows = []
+for outcome in outcomes.index[:3]:
+    for yr in by_year.columns:
+        k, n = by_year.loc[outcome, yr], by_year[yr].sum()
+        post = stats.beta(1 + k, 1 + n - k)
+        rows.append({"outcome": outcome, "year": yr, "observed_%": k / n * 100,
+                     "posterior_mean_%": post.mean() * 100,
+                     "CrI_low_%": post.ppf(0.025) * 100, "CrI_high_%": post.ppf(0.975) * 100})
+bayes = pd.DataFrame(rows).round(3)
+bayes.to_csv("../results/bayesian_estimates.csv", index=False)
+
+rng = np.random.default_rng(1)
+for outcome in outcomes.index[:3]:
+    draw = lambda yr: rng.beta(1 + by_year.loc[outcome, yr], 1 + by_year[yr].sum() - by_year.loc[outcome, yr], 100_000)
+    print(f"{outcome}: P(2025 share > 2021 share) = {(draw(2025) > draw(2021)).mean():.4f}")
+bayes
+
+--- SAVED OUTPUT ---
+DISPOSED OF NO COSTS: P(2025 share > 2021 share) = 1.0000
+ALLOWED NO COSTS: P(2025 share > 2021 share) = 1.0000
+DISMISSED: P(2025 share > 2021 share) = 1.0000
+
+
+--- SAVED OUTPUT ---
+                 outcome  year  observed_%  posterior_mean_%  CrI_low_%  \
+0   DISPOSED OF NO COSTS  2021      39.307            39.308     38.828   
+1   DISPOSED OF NO COSTS  2022      48.989            48.989     48.623   
+2   DISPOSED OF NO COSTS  2023      38.599            38.599     38.230   
+3   DISPOSED OF NO COSTS  2024      41.807            41.808     41.318   
+4   DISPOSED OF NO COSTS  2025      45.886            45.887     45.453   
+5       ALLOWED NO COSTS  2021      13.293            13.295     12.963   
+6       ALLOWED NO COSTS  2022      12.279            12.280     12.041   
+7       ALLOWED NO COSTS  2023      11.212            11.213     10.975   
+8       ALLOWED NO COSTS  2024      13.103            13.105     12.771   
+9       ALLOWED NO COSTS  2025      14.255            14.257     13.954   
+10             DISMISSED  2021       7.720             7.722      7.462   
+11             DISMISSED  2022       9.532             9.533      9.319   
+12             DISMISSED  2023      12.833            12.834     12.582   
+13             DISMISSED  2024      11.389            11.391     11.078   
+14             DISMISSED  2025      10.361            10.363     10.099   
+
+    CrI_high_%  
+0       39.789  
+1       49.355  
+2       38.968  
+3       42.298  
+4       46.320  
+5       13.630  
+6       12.521  
+7       11.453  
+8       13.442  
+9       14.562  
+10       7.987  
+11       9.749  
+12      13.089  
+13      11.709  
+14      10.629  
+
+
+======================================================================
+CELL 32 | MARKDOWN
+======================================================================
+**Result:** With tens of thousands of records per year, the 95% credible intervals are narrow (about ±0.3–0.5 percentage points). For all three outcomes, the 2025 share is almost certainly higher than the 2021 share (probability ≈ 1.00). For example, DISPOSED OF NO COSTS went from 39.3% to 45.9%. The model treats records as independent, so the real uncertainty is somewhat larger.
+
+
+======================================================================
+CELL 33 | MARKDOWN
+======================================================================
+## 13. Sampling and bootstrap
+
+- **Sampling:** take a simple random sample of 1,000 records and a year-stratified sample of 1,000, and compare each one's estimate of the DISPOSED OF NO COSTS share with the true full-data value.
+- **Bootstrap:** resample records 2,000 times to get a 95% confidence interval for the change in that share from 2021 to 2025.
+
+
+======================================================================
+CELL 34 | CODE
+======================================================================
+target = outcomes.index[0]
+true_share = (df["disposal_nature"] == target).mean() * 100
+
+srs = df.sample(n=1000, random_state=42)
+strat = df.groupby("year").sample(frac=1000 / len(df), random_state=42)
+print(f"True share: {true_share:.2f}%")
+print(f"Simple random sample (n=1000): {(srs['disposal_nature'] == target).mean() * 100:.2f}%")
+print(f"Stratified sample (n={len(strat)}): {(strat['disposal_nature'] == target).mean() * 100:.2f}%")
+
+a = (df.loc[df["year"] == 2021, "disposal_nature"] == target).to_numpy()
+b = (df.loc[df["year"] == 2025, "disposal_nature"] == target).to_numpy()
+rng = np.random.default_rng(42)
+boot = [(rng.choice(b, b.size).mean() - rng.choice(a, a.size).mean()) * 100 for _ in range(2000)]
+low, high = np.percentile(boot, [2.5, 97.5])
+print(f"2025 - 2021 difference: {(b.mean() - a.mean()) * 100:.2f} pp, bootstrap 95% CI {low:.2f} to {high:.2f}")
+
+pd.DataFrame([{"true_share_%": true_share, "srs_estimate_%": (srs["disposal_nature"] == target).mean() * 100,
+               "stratified_estimate_%": (strat["disposal_nature"] == target).mean() * 100,
+               "diff_2025_2021_pp": (b.mean() - a.mean()) * 100, "boot_CI_low": low, "boot_CI_high": high}]
+             ).round(3).to_csv("../results/sampling_bootstrap.csv", index=False)
+
+--- SAVED OUTPUT ---
+True share: 43.33%
+
+--- SAVED OUTPUT ---
+
+Simple random sample (n=1000): 42.50%
+Stratified sample (n=1000): 45.20%
+
+
+--- SAVED OUTPUT ---
+2025 - 2021 difference: 6.58 pp, bootstrap 95% CI 5.93 to 7.21
+
+
+
+======================================================================
+CELL 35 | MARKDOWN
+======================================================================
+**Result:** A sample of only 1,000 records estimates the true 43.33% share fairly closely: 42.50% from the simple random sample and 45.20% from the stratified one. That spread is normal for a sample this small. The bootstrap gives the 2025 − 2021 change as +6.58 percentage points (95% CI 5.93 to 7.21).
+
+
+======================================================================
+CELL 36 | MARKDOWN
+======================================================================
+## 14. Data warehousing and data streaming
+
+**Data warehousing.** A warehouse stores data in a shape made for analysis, usually a **star schema**: one **fact table** (here, one row per disposal record) linked to **dimension tables** (date, outcome). Below we build a small one in memory with SQLite and run a roll-up query.
+
+**Data streaming (simulation).** In a streaming system, records arrive continuously and totals are updated as each batch comes in, instead of loading everything at once. We **simulate** this by reading the CSV in chunks of 50,000 rows and updating running counts. This is historical data, not a live feed.
+
+
+======================================================================
+CELL 37 | CODE
+======================================================================
+import sqlite3
+con = sqlite3.connect(":memory:")
+dim_outcome = pd.DataFrame({"outcome_id": range(len(outcomes)), "disposal_nature": outcomes.index})
+fact = pd.DataFrame({"cnr": df["cnr"], "decision_date": df["decision_date"].dt.date.astype(str),
+                     "outcome_id": df["disposal_nature"].map(dict(zip(dim_outcome.disposal_nature, dim_outcome.outcome_id)))})
+dim_outcome.to_sql("dim_outcome", con, index=False)
+fact.to_sql("fact_disposal", con, index=False)
+
+sql_annual = pd.read_sql("""SELECT substr(decision_date, 1, 4) AS year, COUNT(*) AS records
+                            FROM fact_disposal GROUP BY year""", con)
+print("Warehouse query matches annual table:", (sql_annual["records"].to_numpy() == annual["records"].to_numpy()).all())
+
+# Streaming simulation: process the file chunk by chunk
+running = pd.Series(dtype="int64")
+for chunk in pd.read_csv("../data/telangana_hc_analysis_2021_2025.csv", usecols=["decision_date"],
+                         parse_dates=["decision_date"], chunksize=50_000):
+    running = running.add(chunk["decision_date"].dt.year.value_counts(), fill_value=0)
+print("Streamed yearly totals match annual table:", (running.sort_index().to_numpy() == annual["records"].to_numpy()).all())
+sql_annual
+
+--- SAVED OUTPUT ---
+Warehouse query matches annual table: True
+
+
+--- SAVED OUTPUT ---
+Streamed yearly totals match annual table: True
+
+
+--- SAVED OUTPUT ---
+   year  records
+0  2021    39728
+1  2022    71594
+2  2023    66857
+3  2024    38931
+4  2025    50795
+
+
+======================================================================
+CELL 38 | MARKDOWN
+======================================================================
+**Result:** The warehouse query and the chunk-by-chunk streaming simulation both reproduce the annual counts exactly. This shows the same totals can be produced from a star-schema warehouse or from data arriving in batches.
+
+
+======================================================================
+CELL 39 | MARKDOWN
+======================================================================
+## 15. Markov chain
+
+The data has only one final record per case, so a **case-level** Markov chain (e.g. filed → heard → disposed) is **not possible**. A defensible option is an **aggregate** chain: label each month **High** or **Low** (above or below the median, after removing the seasonal pattern) and estimate how likely the next month is to stay in the same state.
+
+
+======================================================================
+CELL 40 | CODE
+======================================================================
+state = np.where(deseason > np.median(deseason), "High", "Low")
+transitions = pd.crosstab(pd.Series(state[:-1], name="this month"), pd.Series(state[1:], name="next month"))
+probs = transitions.div(transitions.sum(axis=1), axis=0).round(3)
+odds, p_fisher = stats.fisher_exact(transitions)
+print(f"Fisher's exact test (is next month independent of this month?): p = {p_fisher:.4f}")
+probs.to_csv("../results/markov_transition_probabilities.csv")
+probs
+
+--- SAVED OUTPUT ---
+Fisher's exact test (is next month independent of this month?): p = 0.0007
+
+
+--- SAVED OUTPUT ---
+next month   High    Low
+this month              
+High        0.733  0.267
+Low         0.276  0.724
+
+
+======================================================================
+CELL 41 | MARKDOWN
+======================================================================
+**Result:** A high-volume month is followed by another high month 73% of the time, and a low month by another low month 72% of the time (Fisher p < 0.001). So busy and quiet periods tend to last a few months. This is based on only 59 month-to-month transitions and describes total volume, not individual cases.
+
+
+======================================================================
+CELL 42 | MARKDOWN
+======================================================================
+## Summary
+
+| Question | Answer |
+|---|---|
+| How did volume change? | Peaked in 2022 (71,594), lowest in 2024 (38,931); May is low every year |
+| **H1: monotonic trend?** | **No.** Seasonal Mann–Kendall τ = 0.008, p = 1.00; Sen's slope ≈ 0 |
+| **H2: year × outcome?** | **Yes, but small.** χ²(88) = 9,979.9, p < 0.001, Cramér's V = 0.097 |
+| Main outcome | DISPOSED OF NO COSTS, 38.6–49.0% of records each year |
+
+**Limitations:** These are counts of recorded disposals only, so they say nothing about efficiency, clearance rates or backlog. 24 repeated CNRs were checked and don't affect the results. Outcome changes may reflect labelling practice.

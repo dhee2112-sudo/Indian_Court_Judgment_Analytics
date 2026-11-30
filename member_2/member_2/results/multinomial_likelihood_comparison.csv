@@ -1,0 +1,3 @@
+Model,Free Parameters,Log-Likelihood Without Coefficient,Log Multinomial Coefficient,Full Log-Likelihood
+Uniform Probability Model,0,-981486.4828063629,508339.59140610974,-473146.89140025317
+Multinomial MLE Model,38,-508464.5228143091,508339.59140610974,-124.93140819936525

@@ -1,0 +1,3 @@
+Analysis,Total Records,Groups Assessed,Groups Rejecting Normality,Equal Variance Rejected,Repeated CNR Identifiers,Observation Independence Established,Proposed Mean Comparison Method
+Judge-Group Comparison,267138,2,2,True,23,False,Welch's t-test
+Case-Type Comparison,266549,27,27,True,23,False,Welch's ANOVA

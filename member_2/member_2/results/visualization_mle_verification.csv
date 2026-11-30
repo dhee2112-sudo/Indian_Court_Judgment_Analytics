@@ -1,0 +1,13 @@
+Filename,Exists,Valid Image
+bernoulli_mle_likelihood_profiles.png,True,True
+bernoulli_mle_estimation_comparison.png,True,True
+multinomial_mle_disposal_probabilities.png,True,True
+conditional_mle_probability_comparison.png,True,True
+mle_monte_carlo_likelihood_ratio.png,True,True
+mle_log_likelihood_model_comparison.png,True,True
+mle_aic_bic_model_comparison.png,True,True
+mle_entropy_mutual_information.png,True,True
+mle_bayesian_probability_comparison.png,True,True
+mle_bayesian_estimation_differences.png,True,True
+mle_bayesian_credible_interval_comparison.png,True,True
+mle_bayesian_boundary_estimates.png,True,True

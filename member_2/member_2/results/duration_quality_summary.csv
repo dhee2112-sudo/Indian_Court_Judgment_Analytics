@@ -1,0 +1,11 @@
+Data Quality Condition,Records,Percentage of Original Records
+Total Original Records,267905,100.0
+Missing Registration or Decision Date,0,0.0
+Placeholder Registration Date,16,0.005972266288423136
+Registration After Decision,722,0.26949851626509397
+Negative Recorded Duration,722,0.26949851626509397
+Flagged Date Quality Issue,738,0.2754707825535171
+Total Unique Excluded Records,738,0.2754707825535171
+Valid Duration Records,267167,99.72452921744647
+Valid Zero-Day Durations,2150,0.8025232825068588
+Valid Positive Durations,265017,98.92200593493963

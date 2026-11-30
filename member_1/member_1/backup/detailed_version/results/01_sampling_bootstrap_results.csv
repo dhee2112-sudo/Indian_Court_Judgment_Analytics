@@ -1,0 +1,8 @@
+design,n,reps,mean_estimate_%,bias_pp,empirical_SE_pp,theoretical_SE_pp,part,statistic,method,estimate,CI95_low,CI95_high,SE,CI_width
+Simple random sample,1000.0,2000.0,43.309599999999996,-0.01881865586682019,1.6492688937653477,1.5640730408989607,8a sampling,,,,,,,
+Stratified by year (proportional),1000.0,2000.0,43.297829358440296,-0.030589297426525386,1.5760355171239873,,8a sampling,,,,,,,
+,,,,,,,8b bootstrap,"DISPOSED OF NO COSTS share, 2025 minus 2021 (pp)",Stratified record bootstrap (percentile),6.579116573267169,5.933710043831073,7.248983961099864,0.3327815370554162,1.315273917268791
+,,,,,,,8b bootstrap,"DISPOSED OF NO COSTS share, 2025 minus 2021 (pp)",Wald normal approximation,6.579116573267169,5.93221473566923,7.226018410865108,0.33005195795813225,1.2938036751958784
+,,,,,,,8b bootstrap,"DISPOSED OF NO COSTS share, 2025 minus 2021 (pp)",Bayesian credible interval (Step 7),6.579189670387686,5.9321569125937845,7.228127935578404,,1.2959710229846193
+,,,,,,,8b bootstrap,Mean monthly disposal records,iid bootstrap (ignores autocorrelation),4465.083333333333,3947.58125,5007.489583333332,271.87290623390726,1059.908333333332
+,,,,,,,8b bootstrap,Mean monthly disposal records,Moving-block bootstrap (block = 4 months),4465.083333333333,3800.7545833333334,5258.113749999999,372.71818016375096,1457.3591666666653

@@ -1,0 +1,5 @@
+Prior,Alpha,Beta,Purpose,Prior Mean,Prior Concentration,Prior Variance,Prior 95% Lower,Prior 95% Upper
+Uniform,1.0,1.0,Primary analysis,0.5,2.0,0.08333333333333333,0.025,0.975
+Jeffreys,0.5,0.5,Reference prior,0.5,1.0,0.125,0.001541333133436012,0.9984586668665639
+Symmetric,2.0,2.0,Prior sensitivity,0.5,4.0,0.05,0.09429932405024609,0.9057006759497539
+Low-probability,2.0,8.0,Illustrative prior sensitivity,0.2,10.0,0.014545454545454545,0.028144973477898197,0.48249651491733697

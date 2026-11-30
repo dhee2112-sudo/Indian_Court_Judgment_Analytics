@@ -1,0 +1,3 @@
+Scenario,Case Type,Primary Records,Scenario Records,Excluded Records,Excluded Percentage,Capped Records,Primary Mean Duration,Scenario Mean Duration,Scenario Median Duration,Scenario Variance,Scenario Standard Deviation,Meets Original Sample Size Threshold,Computationally Eligible,Mean Duration Change,Absolute Mean Change,Mean Duration Change (%)
+IQR Exclusion,TRC,125,0,125,100.0,0,7198.832,,,,,False,False,,,
+Repeated CNR and IQR Exclusion,TRC,125,0,125,100.0,0,7198.832,,,,,False,False,,,

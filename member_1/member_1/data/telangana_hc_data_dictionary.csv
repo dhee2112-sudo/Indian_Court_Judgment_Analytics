@@ -1,0 +1,18 @@
+column_name,description,data_type,interpretation
+cnr,Case identifier,string,Unique case reference identifier. Some CNRs appear in multiple decision records.
+title,Case title,string,Original case title from the source metadata.
+case_type,Case type,string,Extracted case category from the title. Three records have missing case types.
+description,Case description,string,Description text provided in the source metadata.
+judge,Judge or judges,string,Original judge name or comma-separated names. Forty-seven records have blank judge values.
+judge_count,Number of judges,integer,Number of individual judges extracted from the judge field. Zero indicates a missing judge entry.
+date_of_registration,Original registration date,string,Registration date as supplied by the source.
+registration_date_clean,Parsed registration date,datetime,Parsed date using day-month-year format. Source anomalies are preserved.
+decision_date,Decision date,datetime,Date of the decision/order as recorded in the source metadata.
+disposal_nature,Disposal outcome,string,Original disposal or case outcome label. All 39 source categories are preserved.
+pdf_link,PDF path,string,Relative PDF path supplied by the source. Actual PDF accessibility has not been verified.
+source_partition_year,Source partition year,integer,"Year partition from which the metadata record was downloaded, based on decision year."
+missing_judge,Missing judge flag,boolean,True when the judge field is blank.
+registration_date_placeholder,Placeholder date flag,boolean,True when registration date is the 01-01-1970 placeholder.
+registration_after_decision,Date order anomaly flag,boolean,True when registration date is later than decision date.
+date_quality_issue,Date quality flag,boolean,True when either a placeholder registration date or registration-after-decision anomaly exists.
+registration_after_decision_days,Date difference,float,"Number of days registration occurs after decision, populated only for the 722 affected records."

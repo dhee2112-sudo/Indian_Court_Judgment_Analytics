@@ -1,0 +1,3 @@
+Judge Group,Models,Sample_Size,Mean_Absolute_Posterior_Mean_Difference,Maximum_Absolute_Posterior_Mean_Difference,Mean_Credible_Interval_Width,Maximum_Prior_Weight_Percentage
+Multi-judge,20,36216,2.1596815829284104e-05,4.668900517991459e-05,0.007294473608541141,0.027604482968034007
+Single-judge,20,231642,3.954566946855892e-06,1.0851330432770645e-05,0.0027218271930168707,0.004316820057672716

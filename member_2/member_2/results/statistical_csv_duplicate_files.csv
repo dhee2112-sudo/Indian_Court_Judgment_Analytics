@@ -1,0 +1,3 @@
+Filename,Category,File Size (Bytes),File Size (KB),Rows,Columns,File Exists,Non-Empty File,Readable CSV,Header-Only Table,SHA-256,Error Message
+visualization_duplicate_files.csv,Visualization Verification,157,0.1533203125,0,12,True,True,True,True,c5d1c4416d932609ccc9d1d763a383b24450027dc7211fdd1152b113ce8d5c1a,
+visualization_invalid_files.csv,Visualization Verification,157,0.1533203125,0,12,True,True,True,True,c5d1c4416d932609ccc9d1d763a383b24450027dc7211fdd1152b113ce8d5c1a,

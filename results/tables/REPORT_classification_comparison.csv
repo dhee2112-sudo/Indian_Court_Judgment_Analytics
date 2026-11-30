@@ -1,0 +1,4 @@
+Model,Accuracy,Balanced Accuracy,Macro F1,Weighted F1
+Random Forest,0.3352,0.2007,0.1215,0.3386
+Logistic Regression,0.0439,0.1805,0.0905,0.0445
+Most-Frequent Baseline,0.4591,0.0476,0.03,0.2889

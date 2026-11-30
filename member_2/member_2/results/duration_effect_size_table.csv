@@ -1,0 +1,5 @@
+Effect Size Measure,Effect Size,Standardization Method,Absolute Effect Size,Conventional Interpretation,Difference Direction
+Cohen's d (Pooled),0.35991970959230707,Pooled Standard Deviation,0.35991970959230707,Small,Multi-judge minus Single-judge
+Hedges' g (Approximate Correction),0.3599186990956506,Bias-Corrected Pooled Standardization,0.3599186990956506,Small,Multi-judge minus Single-judge
+Cohen's d (Average Variance),0.32739076926756205,Square Root of Average Group Variance,0.32739076926756205,Small,Multi-judge minus Single-judge
+Glass's Delta,0.3746619714069552,Single-Judge Standard Deviation,0.3746619714069552,Small,Multi-judge minus Single-judge

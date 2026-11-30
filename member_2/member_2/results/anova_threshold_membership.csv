@@ -1,0 +1,435 @@
+Minimum Sample Size Threshold,Case Type,Sample Size,Sample Variance,Meets Sample Size Threshold,Valid Variance,Eligible,Eligibility Status
+2,APPL,15,3323106.552380953,True,True,True,Included
+2,ARBAPPL,876,333883.13472668,True,True,True,Included
+2,AS,1883,8502348.354300434,True,True,True,Included
+2,CA,120,1132224.637535014,True,True,True,Included
+2,CAPPEAL,23,3238488.6324110674,True,True,True,Included
+2,CC,7602,1663655.2329823007,True,True,True,Included
+2,CC(CRL),1,,False,False,False,Below Minimum Sample Size
+2,CC(TR),259,6887.705186914488,True,True,True,Included
+2,CCCA,1102,7915918.050206783,True,True,True,Included
+2,CEA,129,6003716.034156978,True,True,True,Included
+2,CMA,3855,4191647.565642976,True,True,True,Included
+2,CMSA,92,1505225.4935499285,True,True,True,Included
+2,COMCA,141,368197.1851063829,True,True,True,Included
+2,COMOP,3,0.0,True,False,False,Invalid or Zero Variance
+2,COMPA,1179,1678914.3605685811,True,True,True,Included
+2,CP,27,4002745.72079772,True,True,True,Included
+2,CRLA,3195,2692472.79789414,True,True,True,Included
+2,CRLATR,33,1.4886363636363271,True,True,True,Included
+2,CRLP,57169,860860.8522231425,True,True,True,Included
+2,CRLRC,5685,3441118.99226999,True,True,True,Included
+2,CRP,13999,1433129.6851831812,True,True,True,Included
+2,EP,31,528743.91827957,True,True,True,Included
+2,EXEP,3,471964.3333333334,True,True,True,Included
+2,FCA,603,3225971.487666873,True,True,True,Included
+2,ICOMAA,4,17324.666666666668,True,True,True,Included
+2,ICOMAOA,9,328554.27777777775,True,True,True,Included
+2,ITC,1,,False,False,False,Below Minimum Sample Size
+2,ITTA,932,4668751.834452784,True,True,True,Included
+2,LAAS,1817,3335295.7713663676,True,True,True,Included
+2,LGA,3,12752.333333333327,True,True,True,Included
+2,LPA,26,7064602.395384613,True,True,True,Included
+2,MACMA,10744,2501165.35689927,True,True,True,Included
+2,OP,3,147.0,True,True,True,Included
+2,OSA,32,2987045.9637096776,True,True,True,Included
+2,PIL,89,440187.07737487205,True,True,True,Included
+2,RC,10,8533522.455555554,True,True,True,Included
+2,RCC,5,1223344.3000000003,True,True,True,Included
+2,REVWP(TR)MP,2,416784.5,True,True,True,Included
+2,RT,2,1735384.5,True,True,True,Included
+2,RTP,15,0.1714285714285714,True,True,True,Included
+2,SA,1723,7111613.321760054,True,True,True,Included
+2,SARERA,1,,False,False,False,Below Minimum Sample Size
+2,SPLA,29,4316373.672413793,True,True,True,Included
+2,SUOMOTUCC,2,800.0,True,True,True,Included
+2,SUOMOTUWP,2,6962.0,True,True,True,Included
+2,SUOMOTUWP(PIL),5,85137.49999999999,True,True,True,Included
+2,SUOMOTUWPUR,3,1963.0,True,True,True,Included
+2,TRAS,15,9368937.80952381,True,True,True,Included
+2,TRC,125,223667.7054193549,True,True,True,Included
+2,TRCCCA,6,3387138.8,True,True,True,Included
+2,TRCMP,2004,249010.06588520404,True,True,True,Included
+2,TRCRLP,684,935484.5547678379,True,True,True,Included
+2,TREVC,353,2879104.6443954413,True,True,True,Included
+2,TRICOMAOA,2,0.0,True,False,False,Invalid or Zero Variance
+2,TUPWP,2,1568.0,True,True,True,Included
+2,TUPWP(PIL),4,100166.25,True,True,True,Included
+2,WA,6000,3384776.6139285485,True,True,True,Included
+2,WP,140933,2889035.7425109623,True,True,True,Included
+2,WP(PIL),619,502030.69914414705,True,True,True,Included
+2,WP(TR),2818,163008.71102234966,True,True,True,Included
+2,WTA,27,157918.44729344733,True,True,True,Included
+2,X-OBJ,88,504329.5045715779,True,True,True,Included
+5,APPL,15,3323106.552380953,True,True,True,Included
+5,ARBAPPL,876,333883.13472668,True,True,True,Included
+5,AS,1883,8502348.354300434,True,True,True,Included
+5,CA,120,1132224.637535014,True,True,True,Included
+5,CAPPEAL,23,3238488.6324110674,True,True,True,Included
+5,CC,7602,1663655.2329823007,True,True,True,Included
+5,CC(CRL),1,,False,False,False,Below Minimum Sample Size
+5,CC(TR),259,6887.705186914488,True,True,True,Included
+5,CCCA,1102,7915918.050206783,True,True,True,Included
+5,CEA,129,6003716.034156978,True,True,True,Included
+5,CMA,3855,4191647.565642976,True,True,True,Included
+5,CMSA,92,1505225.4935499285,True,True,True,Included
+5,COMCA,141,368197.1851063829,True,True,True,Included
+5,COMOP,3,0.0,False,False,False,Below Minimum Sample Size
+5,COMPA,1179,1678914.3605685811,True,True,True,Included
+5,CP,27,4002745.72079772,True,True,True,Included
+5,CRLA,3195,2692472.79789414,True,True,True,Included
+5,CRLATR,33,1.4886363636363271,True,True,True,Included
+5,CRLP,57169,860860.8522231425,True,True,True,Included
+5,CRLRC,5685,3441118.99226999,True,True,True,Included
+5,CRP,13999,1433129.6851831812,True,True,True,Included
+5,EP,31,528743.91827957,True,True,True,Included
+5,EXEP,3,471964.3333333334,False,True,False,Below Minimum Sample Size
+5,FCA,603,3225971.487666873,True,True,True,Included
+5,ICOMAA,4,17324.666666666668,False,True,False,Below Minimum Sample Size
+5,ICOMAOA,9,328554.27777777775,True,True,True,Included
+5,ITC,1,,False,False,False,Below Minimum Sample Size
+5,ITTA,932,4668751.834452784,True,True,True,Included
+5,LAAS,1817,3335295.7713663676,True,True,True,Included
+5,LGA,3,12752.333333333327,False,True,False,Below Minimum Sample Size
+5,LPA,26,7064602.395384613,True,True,True,Included
+5,MACMA,10744,2501165.35689927,True,True,True,Included
+5,OP,3,147.0,False,True,False,Below Minimum Sample Size
+5,OSA,32,2987045.9637096776,True,True,True,Included
+5,PIL,89,440187.07737487205,True,True,True,Included
+5,RC,10,8533522.455555554,True,True,True,Included
+5,RCC,5,1223344.3000000003,True,True,True,Included
+5,REVWP(TR)MP,2,416784.5,False,True,False,Below Minimum Sample Size
+5,RT,2,1735384.5,False,True,False,Below Minimum Sample Size
+5,RTP,15,0.1714285714285714,True,True,True,Included
+5,SA,1723,7111613.321760054,True,True,True,Included
+5,SARERA,1,,False,False,False,Below Minimum Sample Size
+5,SPLA,29,4316373.672413793,True,True,True,Included
+5,SUOMOTUCC,2,800.0,False,True,False,Below Minimum Sample Size
+5,SUOMOTUWP,2,6962.0,False,True,False,Below Minimum Sample Size
+5,SUOMOTUWP(PIL),5,85137.49999999999,True,True,True,Included
+5,SUOMOTUWPUR,3,1963.0,False,True,False,Below Minimum Sample Size
+5,TRAS,15,9368937.80952381,True,True,True,Included
+5,TRC,125,223667.7054193549,True,True,True,Included
+5,TRCCCA,6,3387138.8,True,True,True,Included
+5,TRCMP,2004,249010.06588520404,True,True,True,Included
+5,TRCRLP,684,935484.5547678379,True,True,True,Included
+5,TREVC,353,2879104.6443954413,True,True,True,Included
+5,TRICOMAOA,2,0.0,False,False,False,Below Minimum Sample Size
+5,TUPWP,2,1568.0,False,True,False,Below Minimum Sample Size
+5,TUPWP(PIL),4,100166.25,False,True,False,Below Minimum Sample Size
+5,WA,6000,3384776.6139285485,True,True,True,Included
+5,WP,140933,2889035.7425109623,True,True,True,Included
+5,WP(PIL),619,502030.69914414705,True,True,True,Included
+5,WP(TR),2818,163008.71102234966,True,True,True,Included
+5,WTA,27,157918.44729344733,True,True,True,Included
+5,X-OBJ,88,504329.5045715779,True,True,True,Included
+10,APPL,15,3323106.552380953,True,True,True,Included
+10,ARBAPPL,876,333883.13472668,True,True,True,Included
+10,AS,1883,8502348.354300434,True,True,True,Included
+10,CA,120,1132224.637535014,True,True,True,Included
+10,CAPPEAL,23,3238488.6324110674,True,True,True,Included
+10,CC,7602,1663655.2329823007,True,True,True,Included
+10,CC(CRL),1,,False,False,False,Below Minimum Sample Size
+10,CC(TR),259,6887.705186914488,True,True,True,Included
+10,CCCA,1102,7915918.050206783,True,True,True,Included
+10,CEA,129,6003716.034156978,True,True,True,Included
+10,CMA,3855,4191647.565642976,True,True,True,Included
+10,CMSA,92,1505225.4935499285,True,True,True,Included
+10,COMCA,141,368197.1851063829,True,True,True,Included
+10,COMOP,3,0.0,False,False,False,Below Minimum Sample Size
+10,COMPA,1179,1678914.3605685811,True,True,True,Included
+10,CP,27,4002745.72079772,True,True,True,Included
+10,CRLA,3195,2692472.79789414,True,True,True,Included
+10,CRLATR,33,1.4886363636363271,True,True,True,Included
+10,CRLP,57169,860860.8522231425,True,True,True,Included
+10,CRLRC,5685,3441118.99226999,True,True,True,Included
+10,CRP,13999,1433129.6851831812,True,True,True,Included
+10,EP,31,528743.91827957,True,True,True,Included
+10,EXEP,3,471964.3333333334,False,True,False,Below Minimum Sample Size
+10,FCA,603,3225971.487666873,True,True,True,Included
+10,ICOMAA,4,17324.666666666668,False,True,False,Below Minimum Sample Size
+10,ICOMAOA,9,328554.27777777775,False,True,False,Below Minimum Sample Size
+10,ITC,1,,False,False,False,Below Minimum Sample Size
+10,ITTA,932,4668751.834452784,True,True,True,Included
+10,LAAS,1817,3335295.7713663676,True,True,True,Included
+10,LGA,3,12752.333333333327,False,True,False,Below Minimum Sample Size
+10,LPA,26,7064602.395384613,True,True,True,Included
+10,MACMA,10744,2501165.35689927,True,True,True,Included
+10,OP,3,147.0,False,True,False,Below Minimum Sample Size
+10,OSA,32,2987045.9637096776,True,True,True,Included
+10,PIL,89,440187.07737487205,True,True,True,Included
+10,RC,10,8533522.455555554,True,True,True,Included
+10,RCC,5,1223344.3000000003,False,True,False,Below Minimum Sample Size
+10,REVWP(TR)MP,2,416784.5,False,True,False,Below Minimum Sample Size
+10,RT,2,1735384.5,False,True,False,Below Minimum Sample Size
+10,RTP,15,0.1714285714285714,True,True,True,Included
+10,SA,1723,7111613.321760054,True,True,True,Included
+10,SARERA,1,,False,False,False,Below Minimum Sample Size
+10,SPLA,29,4316373.672413793,True,True,True,Included
+10,SUOMOTUCC,2,800.0,False,True,False,Below Minimum Sample Size
+10,SUOMOTUWP,2,6962.0,False,True,False,Below Minimum Sample Size
+10,SUOMOTUWP(PIL),5,85137.49999999999,False,True,False,Below Minimum Sample Size
+10,SUOMOTUWPUR,3,1963.0,False,True,False,Below Minimum Sample Size
+10,TRAS,15,9368937.80952381,True,True,True,Included
+10,TRC,125,223667.7054193549,True,True,True,Included
+10,TRCCCA,6,3387138.8,False,True,False,Below Minimum Sample Size
+10,TRCMP,2004,249010.06588520404,True,True,True,Included
+10,TRCRLP,684,935484.5547678379,True,True,True,Included
+10,TREVC,353,2879104.6443954413,True,True,True,Included
+10,TRICOMAOA,2,0.0,False,False,False,Below Minimum Sample Size
+10,TUPWP,2,1568.0,False,True,False,Below Minimum Sample Size
+10,TUPWP(PIL),4,100166.25,False,True,False,Below Minimum Sample Size
+10,WA,6000,3384776.6139285485,True,True,True,Included
+10,WP,140933,2889035.7425109623,True,True,True,Included
+10,WP(PIL),619,502030.69914414705,True,True,True,Included
+10,WP(TR),2818,163008.71102234966,True,True,True,Included
+10,WTA,27,157918.44729344733,True,True,True,Included
+10,X-OBJ,88,504329.5045715779,True,True,True,Included
+30,APPL,15,3323106.552380953,False,True,False,Below Minimum Sample Size
+30,ARBAPPL,876,333883.13472668,True,True,True,Included
+30,AS,1883,8502348.354300434,True,True,True,Included
+30,CA,120,1132224.637535014,True,True,True,Included
+30,CAPPEAL,23,3238488.6324110674,False,True,False,Below Minimum Sample Size
+30,CC,7602,1663655.2329823007,True,True,True,Included
+30,CC(CRL),1,,False,False,False,Below Minimum Sample Size
+30,CC(TR),259,6887.705186914488,True,True,True,Included
+30,CCCA,1102,7915918.050206783,True,True,True,Included
+30,CEA,129,6003716.034156978,True,True,True,Included
+30,CMA,3855,4191647.565642976,True,True,True,Included
+30,CMSA,92,1505225.4935499285,True,True,True,Included
+30,COMCA,141,368197.1851063829,True,True,True,Included
+30,COMOP,3,0.0,False,False,False,Below Minimum Sample Size
+30,COMPA,1179,1678914.3605685811,True,True,True,Included
+30,CP,27,4002745.72079772,False,True,False,Below Minimum Sample Size
+30,CRLA,3195,2692472.79789414,True,True,True,Included
+30,CRLATR,33,1.4886363636363271,True,True,True,Included
+30,CRLP,57169,860860.8522231425,True,True,True,Included
+30,CRLRC,5685,3441118.99226999,True,True,True,Included
+30,CRP,13999,1433129.6851831812,True,True,True,Included
+30,EP,31,528743.91827957,True,True,True,Included
+30,EXEP,3,471964.3333333334,False,True,False,Below Minimum Sample Size
+30,FCA,603,3225971.487666873,True,True,True,Included
+30,ICOMAA,4,17324.666666666668,False,True,False,Below Minimum Sample Size
+30,ICOMAOA,9,328554.27777777775,False,True,False,Below Minimum Sample Size
+30,ITC,1,,False,False,False,Below Minimum Sample Size
+30,ITTA,932,4668751.834452784,True,True,True,Included
+30,LAAS,1817,3335295.7713663676,True,True,True,Included
+30,LGA,3,12752.333333333327,False,True,False,Below Minimum Sample Size
+30,LPA,26,7064602.395384613,False,True,False,Below Minimum Sample Size
+30,MACMA,10744,2501165.35689927,True,True,True,Included
+30,OP,3,147.0,False,True,False,Below Minimum Sample Size
+30,OSA,32,2987045.9637096776,True,True,True,Included
+30,PIL,89,440187.07737487205,True,True,True,Included
+30,RC,10,8533522.455555554,False,True,False,Below Minimum Sample Size
+30,RCC,5,1223344.3000000003,False,True,False,Below Minimum Sample Size
+30,REVWP(TR)MP,2,416784.5,False,True,False,Below Minimum Sample Size
+30,RT,2,1735384.5,False,True,False,Below Minimum Sample Size
+30,RTP,15,0.1714285714285714,False,True,False,Below Minimum Sample Size
+30,SA,1723,7111613.321760054,True,True,True,Included
+30,SARERA,1,,False,False,False,Below Minimum Sample Size
+30,SPLA,29,4316373.672413793,False,True,False,Below Minimum Sample Size
+30,SUOMOTUCC,2,800.0,False,True,False,Below Minimum Sample Size
+30,SUOMOTUWP,2,6962.0,False,True,False,Below Minimum Sample Size
+30,SUOMOTUWP(PIL),5,85137.49999999999,False,True,False,Below Minimum Sample Size
+30,SUOMOTUWPUR,3,1963.0,False,True,False,Below Minimum Sample Size
+30,TRAS,15,9368937.80952381,False,True,False,Below Minimum Sample Size
+30,TRC,125,223667.7054193549,True,True,True,Included
+30,TRCCCA,6,3387138.8,False,True,False,Below Minimum Sample Size
+30,TRCMP,2004,249010.06588520404,True,True,True,Included
+30,TRCRLP,684,935484.5547678379,True,True,True,Included
+30,TREVC,353,2879104.6443954413,True,True,True,Included
+30,TRICOMAOA,2,0.0,False,False,False,Below Minimum Sample Size
+30,TUPWP,2,1568.0,False,True,False,Below Minimum Sample Size
+30,TUPWP(PIL),4,100166.25,False,True,False,Below Minimum Sample Size
+30,WA,6000,3384776.6139285485,True,True,True,Included
+30,WP,140933,2889035.7425109623,True,True,True,Included
+30,WP(PIL),619,502030.69914414705,True,True,True,Included
+30,WP(TR),2818,163008.71102234966,True,True,True,Included
+30,WTA,27,157918.44729344733,False,True,False,Below Minimum Sample Size
+30,X-OBJ,88,504329.5045715779,True,True,True,Included
+100,APPL,15,3323106.552380953,False,True,False,Below Minimum Sample Size
+100,ARBAPPL,876,333883.13472668,True,True,True,Included
+100,AS,1883,8502348.354300434,True,True,True,Included
+100,CA,120,1132224.637535014,True,True,True,Included
+100,CAPPEAL,23,3238488.6324110674,False,True,False,Below Minimum Sample Size
+100,CC,7602,1663655.2329823007,True,True,True,Included
+100,CC(CRL),1,,False,False,False,Below Minimum Sample Size
+100,CC(TR),259,6887.705186914488,True,True,True,Included
+100,CCCA,1102,7915918.050206783,True,True,True,Included
+100,CEA,129,6003716.034156978,True,True,True,Included
+100,CMA,3855,4191647.565642976,True,True,True,Included
+100,CMSA,92,1505225.4935499285,False,True,False,Below Minimum Sample Size
+100,COMCA,141,368197.1851063829,True,True,True,Included
+100,COMOP,3,0.0,False,False,False,Below Minimum Sample Size
+100,COMPA,1179,1678914.3605685811,True,True,True,Included
+100,CP,27,4002745.72079772,False,True,False,Below Minimum Sample Size
+100,CRLA,3195,2692472.79789414,True,True,True,Included
+100,CRLATR,33,1.4886363636363271,False,True,False,Below Minimum Sample Size
+100,CRLP,57169,860860.8522231425,True,True,True,Included
+100,CRLRC,5685,3441118.99226999,True,True,True,Included
+100,CRP,13999,1433129.6851831812,True,True,True,Included
+100,EP,31,528743.91827957,False,True,False,Below Minimum Sample Size
+100,EXEP,3,471964.3333333334,False,True,False,Below Minimum Sample Size
+100,FCA,603,3225971.487666873,True,True,True,Included
+100,ICOMAA,4,17324.666666666668,False,True,False,Below Minimum Sample Size
+100,ICOMAOA,9,328554.27777777775,False,True,False,Below Minimum Sample Size
+100,ITC,1,,False,False,False,Below Minimum Sample Size
+100,ITTA,932,4668751.834452784,True,True,True,Included
+100,LAAS,1817,3335295.7713663676,True,True,True,Included
+100,LGA,3,12752.333333333327,False,True,False,Below Minimum Sample Size
+100,LPA,26,7064602.395384613,False,True,False,Below Minimum Sample Size
+100,MACMA,10744,2501165.35689927,True,True,True,Included
+100,OP,3,147.0,False,True,False,Below Minimum Sample Size
+100,OSA,32,2987045.9637096776,False,True,False,Below Minimum Sample Size
+100,PIL,89,440187.07737487205,False,True,False,Below Minimum Sample Size
+100,RC,10,8533522.455555554,False,True,False,Below Minimum Sample Size
+100,RCC,5,1223344.3000000003,False,True,False,Below Minimum Sample Size
+100,REVWP(TR)MP,2,416784.5,False,True,False,Below Minimum Sample Size
+100,RT,2,1735384.5,False,True,False,Below Minimum Sample Size
+100,RTP,15,0.1714285714285714,False,True,False,Below Minimum Sample Size
+100,SA,1723,7111613.321760054,True,True,True,Included
+100,SARERA,1,,False,False,False,Below Minimum Sample Size
+100,SPLA,29,4316373.672413793,False,True,False,Below Minimum Sample Size
+100,SUOMOTUCC,2,800.0,False,True,False,Below Minimum Sample Size
+100,SUOMOTUWP,2,6962.0,False,True,False,Below Minimum Sample Size
+100,SUOMOTUWP(PIL),5,85137.49999999999,False,True,False,Below Minimum Sample Size
+100,SUOMOTUWPUR,3,1963.0,False,True,False,Below Minimum Sample Size
+100,TRAS,15,9368937.80952381,False,True,False,Below Minimum Sample Size
+100,TRC,125,223667.7054193549,True,True,True,Included
+100,TRCCCA,6,3387138.8,False,True,False,Below Minimum Sample Size
+100,TRCMP,2004,249010.06588520404,True,True,True,Included
+100,TRCRLP,684,935484.5547678379,True,True,True,Included
+100,TREVC,353,2879104.6443954413,True,True,True,Included
+100,TRICOMAOA,2,0.0,False,False,False,Below Minimum Sample Size
+100,TUPWP,2,1568.0,False,True,False,Below Minimum Sample Size
+100,TUPWP(PIL),4,100166.25,False,True,False,Below Minimum Sample Size
+100,WA,6000,3384776.6139285485,True,True,True,Included
+100,WP,140933,2889035.7425109623,True,True,True,Included
+100,WP(PIL),619,502030.69914414705,True,True,True,Included
+100,WP(TR),2818,163008.71102234966,True,True,True,Included
+100,WTA,27,157918.44729344733,False,True,False,Below Minimum Sample Size
+100,X-OBJ,88,504329.5045715779,False,True,False,Below Minimum Sample Size
+500,APPL,15,3323106.552380953,False,True,False,Below Minimum Sample Size
+500,ARBAPPL,876,333883.13472668,True,True,True,Included
+500,AS,1883,8502348.354300434,True,True,True,Included
+500,CA,120,1132224.637535014,False,True,False,Below Minimum Sample Size
+500,CAPPEAL,23,3238488.6324110674,False,True,False,Below Minimum Sample Size
+500,CC,7602,1663655.2329823007,True,True,True,Included
+500,CC(CRL),1,,False,False,False,Below Minimum Sample Size
+500,CC(TR),259,6887.705186914488,False,True,False,Below Minimum Sample Size
+500,CCCA,1102,7915918.050206783,True,True,True,Included
+500,CEA,129,6003716.034156978,False,True,False,Below Minimum Sample Size
+500,CMA,3855,4191647.565642976,True,True,True,Included
+500,CMSA,92,1505225.4935499285,False,True,False,Below Minimum Sample Size
+500,COMCA,141,368197.1851063829,False,True,False,Below Minimum Sample Size
+500,COMOP,3,0.0,False,False,False,Below Minimum Sample Size
+500,COMPA,1179,1678914.3605685811,True,True,True,Included
+500,CP,27,4002745.72079772,False,True,False,Below Minimum Sample Size
+500,CRLA,3195,2692472.79789414,True,True,True,Included
+500,CRLATR,33,1.4886363636363271,False,True,False,Below Minimum Sample Size
+500,CRLP,57169,860860.8522231425,True,True,True,Included
+500,CRLRC,5685,3441118.99226999,True,True,True,Included
+500,CRP,13999,1433129.6851831812,True,True,True,Included
+500,EP,31,528743.91827957,False,True,False,Below Minimum Sample Size
+500,EXEP,3,471964.3333333334,False,True,False,Below Minimum Sample Size
+500,FCA,603,3225971.487666873,True,True,True,Included
+500,ICOMAA,4,17324.666666666668,False,True,False,Below Minimum Sample Size
+500,ICOMAOA,9,328554.27777777775,False,True,False,Below Minimum Sample Size
+500,ITC,1,,False,False,False,Below Minimum Sample Size
+500,ITTA,932,4668751.834452784,True,True,True,Included
+500,LAAS,1817,3335295.7713663676,True,True,True,Included
+500,LGA,3,12752.333333333327,False,True,False,Below Minimum Sample Size
+500,LPA,26,7064602.395384613,False,True,False,Below Minimum Sample Size
+500,MACMA,10744,2501165.35689927,True,True,True,Included
+500,OP,3,147.0,False,True,False,Below Minimum Sample Size
+500,OSA,32,2987045.9637096776,False,True,False,Below Minimum Sample Size
+500,PIL,89,440187.07737487205,False,True,False,Below Minimum Sample Size
+500,RC,10,8533522.455555554,False,True,False,Below Minimum Sample Size
+500,RCC,5,1223344.3000000003,False,True,False,Below Minimum Sample Size
+500,REVWP(TR)MP,2,416784.5,False,True,False,Below Minimum Sample Size
+500,RT,2,1735384.5,False,True,False,Below Minimum Sample Size
+500,RTP,15,0.1714285714285714,False,True,False,Below Minimum Sample Size
+500,SA,1723,7111613.321760054,True,True,True,Included
+500,SARERA,1,,False,False,False,Below Minimum Sample Size
+500,SPLA,29,4316373.672413793,False,True,False,Below Minimum Sample Size
+500,SUOMOTUCC,2,800.0,False,True,False,Below Minimum Sample Size
+500,SUOMOTUWP,2,6962.0,False,True,False,Below Minimum Sample Size
+500,SUOMOTUWP(PIL),5,85137.49999999999,False,True,False,Below Minimum Sample Size
+500,SUOMOTUWPUR,3,1963.0,False,True,False,Below Minimum Sample Size
+500,TRAS,15,9368937.80952381,False,True,False,Below Minimum Sample Size
+500,TRC,125,223667.7054193549,False,True,False,Below Minimum Sample Size
+500,TRCCCA,6,3387138.8,False,True,False,Below Minimum Sample Size
+500,TRCMP,2004,249010.06588520404,True,True,True,Included
+500,TRCRLP,684,935484.5547678379,True,True,True,Included
+500,TREVC,353,2879104.6443954413,False,True,False,Below Minimum Sample Size
+500,TRICOMAOA,2,0.0,False,False,False,Below Minimum Sample Size
+500,TUPWP,2,1568.0,False,True,False,Below Minimum Sample Size
+500,TUPWP(PIL),4,100166.25,False,True,False,Below Minimum Sample Size
+500,WA,6000,3384776.6139285485,True,True,True,Included
+500,WP,140933,2889035.7425109623,True,True,True,Included
+500,WP(PIL),619,502030.69914414705,True,True,True,Included
+500,WP(TR),2818,163008.71102234966,True,True,True,Included
+500,WTA,27,157918.44729344733,False,True,False,Below Minimum Sample Size
+500,X-OBJ,88,504329.5045715779,False,True,False,Below Minimum Sample Size
+1000,APPL,15,3323106.552380953,False,True,False,Below Minimum Sample Size
+1000,ARBAPPL,876,333883.13472668,False,True,False,Below Minimum Sample Size
+1000,AS,1883,8502348.354300434,True,True,True,Included
+1000,CA,120,1132224.637535014,False,True,False,Below Minimum Sample Size
+1000,CAPPEAL,23,3238488.6324110674,False,True,False,Below Minimum Sample Size
+1000,CC,7602,1663655.2329823007,True,True,True,Included
+1000,CC(CRL),1,,False,False,False,Below Minimum Sample Size
+1000,CC(TR),259,6887.705186914488,False,True,False,Below Minimum Sample Size
+1000,CCCA,1102,7915918.050206783,True,True,True,Included
+1000,CEA,129,6003716.034156978,False,True,False,Below Minimum Sample Size
+1000,CMA,3855,4191647.565642976,True,True,True,Included
+1000,CMSA,92,1505225.4935499285,False,True,False,Below Minimum Sample Size
+1000,COMCA,141,368197.1851063829,False,True,False,Below Minimum Sample Size
+1000,COMOP,3,0.0,False,False,False,Below Minimum Sample Size
+1000,COMPA,1179,1678914.3605685811,True,True,True,Included
+1000,CP,27,4002745.72079772,False,True,False,Below Minimum Sample Size
+1000,CRLA,3195,2692472.79789414,True,True,True,Included
+1000,CRLATR,33,1.4886363636363271,False,True,False,Below Minimum Sample Size
+1000,CRLP,57169,860860.8522231425,True,True,True,Included
+1000,CRLRC,5685,3441118.99226999,True,True,True,Included
+1000,CRP,13999,1433129.6851831812,True,True,True,Included
+1000,EP,31,528743.91827957,False,True,False,Below Minimum Sample Size
+1000,EXEP,3,471964.3333333334,False,True,False,Below Minimum Sample Size
+1000,FCA,603,3225971.487666873,False,True,False,Below Minimum Sample Size
+1000,ICOMAA,4,17324.666666666668,False,True,False,Below Minimum Sample Size
+1000,ICOMAOA,9,328554.27777777775,False,True,False,Below Minimum Sample Size
+1000,ITC,1,,False,False,False,Below Minimum Sample Size
+1000,ITTA,932,4668751.834452784,False,True,False,Below Minimum Sample Size
+1000,LAAS,1817,3335295.7713663676,True,True,True,Included
+1000,LGA,3,12752.333333333327,False,True,False,Below Minimum Sample Size
+1000,LPA,26,7064602.395384613,False,True,False,Below Minimum Sample Size
+1000,MACMA,10744,2501165.35689927,True,True,True,Included
+1000,OP,3,147.0,False,True,False,Below Minimum Sample Size
+1000,OSA,32,2987045.9637096776,False,True,False,Below Minimum Sample Size
+1000,PIL,89,440187.07737487205,False,True,False,Below Minimum Sample Size
+1000,RC,10,8533522.455555554,False,True,False,Below Minimum Sample Size
+1000,RCC,5,1223344.3000000003,False,True,False,Below Minimum Sample Size
+1000,REVWP(TR)MP,2,416784.5,False,True,False,Below Minimum Sample Size
+1000,RT,2,1735384.5,False,True,False,Below Minimum Sample Size
+1000,RTP,15,0.1714285714285714,False,True,False,Below Minimum Sample Size
+1000,SA,1723,7111613.321760054,True,True,True,Included
+1000,SARERA,1,,False,False,False,Below Minimum Sample Size
+1000,SPLA,29,4316373.672413793,False,True,False,Below Minimum Sample Size
+1000,SUOMOTUCC,2,800.0,False,True,False,Below Minimum Sample Size
+1000,SUOMOTUWP,2,6962.0,False,True,False,Below Minimum Sample Size
+1000,SUOMOTUWP(PIL),5,85137.49999999999,False,True,False,Below Minimum Sample Size
+1000,SUOMOTUWPUR,3,1963.0,False,True,False,Below Minimum Sample Size
+1000,TRAS,15,9368937.80952381,False,True,False,Below Minimum Sample Size
+1000,TRC,125,223667.7054193549,False,True,False,Below Minimum Sample Size
+1000,TRCCCA,6,3387138.8,False,True,False,Below Minimum Sample Size
+1000,TRCMP,2004,249010.06588520404,True,True,True,Included
+1000,TRCRLP,684,935484.5547678379,False,True,False,Below Minimum Sample Size
+1000,TREVC,353,2879104.6443954413,False,True,False,Below Minimum Sample Size
+1000,TRICOMAOA,2,0.0,False,False,False,Below Minimum Sample Size
+1000,TUPWP,2,1568.0,False,True,False,Below Minimum Sample Size
+1000,TUPWP(PIL),4,100166.25,False,True,False,Below Minimum Sample Size
+1000,WA,6000,3384776.6139285485,True,True,True,Included
+1000,WP,140933,2889035.7425109623,True,True,True,Included
+1000,WP(PIL),619,502030.69914414705,False,True,False,Below Minimum Sample Size
+1000,WP(TR),2818,163008.71102234966,True,True,True,Included
+1000,WTA,27,157918.44729344733,False,True,False,Below Minimum Sample Size
+1000,X-OBJ,88,504329.5045715779,False,True,False,Below Minimum Sample Size

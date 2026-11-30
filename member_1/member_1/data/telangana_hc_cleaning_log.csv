@@ -1,0 +1,18 @@
+stage,operation,finding,status
+Data collection,Downloaded Telangana High Court metadata for 2021–2025,"267,905 records collected",Completed
+Schema validation,Compared schemas and data types across yearly files,All five yearly schemas consistent,Completed
+Decision date validation,Checked missing dates and partition-year consistency,No missing dates; all match source partition year,Completed
+CNR validation,"Checked missing values, length, formatting and uniqueness",No missing/blank values; all 16 characters,Completed
+Duplicate validation,Checked exact duplicate records and repeated CNRs,0 exact duplicates; 24 repeated CNRs retained,Completed
+Registration date parsing,Parsed dates using %d-%m-%Y,"267,905 successfully parsed",Completed
+Registration date audit,Identified placeholder dates,16 records dated 01-01-1970 flagged,Completed
+Date anomaly audit,Compared registration dates with decision dates,722 records flagged; source values retained,Completed
+HTML verification,Checked original HTML for date anomalies,Issues confirmed in source; no automatic corrections,Completed
+Judge audit,Checked missing values and judge counts,47 missing judge entries; 68 individual judge names,Completed
+Disposal audit,Checked outcome labels and category consistency,39 original categories retained,Completed
+Case type extraction,Extracted case type from title prefix,"267,902 extracted; 3 missing retained",Completed
+PDF path audit,Compared PDF paths in metadata and HTML,"All 267,905 paths match; actual PDF access untested",Completed
+Description and HTML audit,"Checked missing values, lengths and duplicates",No missing descriptions or HTML fragments,Completed
+Analysis dataset creation,Selected useful source and derived columns,"267,905 rows and 17 columns",Completed
+Final validation,Compared master and analysis datasets,Record count and CNR values preserved,Completed
+Data dictionary,Documented all analysis dataset columns,17 columns documented,Completed

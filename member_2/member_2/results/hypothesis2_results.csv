@@ -1,0 +1,2 @@
+Hypothesis,Test,Total Records,Excluded Records,Single-Judge Records,Multi-Judge Records,Chi-Square Statistic,Nominal Degrees of Freedom,Monte Carlo Simulations,P-Value,Significance Level,Cramer's V,Expected Cells Below 1,Expected Cells Below 5,Percentage Below 5,Conventional Assumptions Satisfied,Decision,Limitation
+Judge-Count Group vs Disposal Outcome,Monte Carlo Chi-Square,267858,47,231642,36216,9137.31956568552,38,9999,0.0001,0.05,0.18469583252399294,16,28,35.8974358974359,False,Reject H0,Potential observation dependence and differences in case-type composition

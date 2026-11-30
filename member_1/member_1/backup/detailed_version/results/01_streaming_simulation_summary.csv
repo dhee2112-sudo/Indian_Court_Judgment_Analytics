@@ -1,0 +1,5 @@
+component,metric,value,matches_batch
+"Chunked read (25,000 rows/chunk)",chunks / rows,11 / 267905,True
+Tumbling monthly window,windows emitted,60,True
+Welford online statistics,mean daily records (sitting days),241.14,True
+Sliding 30-day window,max records in any 30 days,13165,

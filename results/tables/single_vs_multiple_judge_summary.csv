@@ -1,0 +1,3 @@
+Group,Count,Median_days,Q1_days,Q3_days,IQR_days,Mean_days
+Single judge,231074,97.0,5.0,1918.0,1913.0,1106.000060586652
+Multiple judges,36064,503.5,27.0,3209.25,3182.25,1737.8743067879325

@@ -1,0 +1,37 @@
+Hypothesis,Sample Size,Significance Scenario,Significance Level,Effect Size Measure,Hypothetical Effect Size,Power Method,Theoretical Power,Type II Error,Power Percentage,Meets 80% Power Target
+H1,267902,Original,0.05,Cramer's V,0.001,Noncentral Chi-Square Approximation,0.06750492143722724,0.9324950785627728,6.750492143722724,False
+H1,267902,Original,0.05,Cramer's V,0.005,Noncentral Chi-Square Approximation,0.9699579127536492,0.030042087246350824,96.99579127536492,True
+H1,267902,Original,0.05,Cramer's V,0.01,Noncentral Chi-Square Approximation,1.0,0.0,100.0,True
+H1,267902,Original,0.05,Cramer's V,0.02,Noncentral Chi-Square Approximation,1.0,0.0,100.0,True
+H1,267902,Original,0.05,Cramer's V,0.05,Noncentral Chi-Square Approximation,1.0,0.0,100.0,True
+H1,267902,Original,0.05,Cramer's V,0.1,Noncentral Chi-Square Approximation,1.0,0.0,100.0,True
+H1,267902,Bonferroni,0.016666666666666666,Cramer's V,0.001,Noncentral Chi-Square Approximation,0.024013414227240966,0.975986585772759,2.4013414227240966,False
+H1,267902,Bonferroni,0.016666666666666666,Cramer's V,0.005,Noncentral Chi-Square Approximation,0.920895064366796,0.07910493563320398,92.0895064366796,True
+H1,267902,Bonferroni,0.016666666666666666,Cramer's V,0.01,Noncentral Chi-Square Approximation,1.0,0.0,100.0,True
+H1,267902,Bonferroni,0.016666666666666666,Cramer's V,0.02,Noncentral Chi-Square Approximation,1.0,0.0,100.0,True
+H1,267902,Bonferroni,0.016666666666666666,Cramer's V,0.05,Noncentral Chi-Square Approximation,1.0,0.0,100.0,True
+H1,267902,Bonferroni,0.016666666666666666,Cramer's V,0.1,Noncentral Chi-Square Approximation,1.0,0.0,100.0,True
+H2,267858,Original,0.05,Cramer's V,0.001,Noncentral Chi-Square Approximation,0.053635114919692625,0.9463648850803074,5.363511491969263,False
+H2,267858,Original,0.05,Cramer's V,0.005,Noncentral Chi-Square Approximation,0.1892406118068941,0.8107593881931059,18.92406118068941,False
+H2,267858,Original,0.05,Cramer's V,0.01,Noncentral Chi-Square Approximation,0.7958429878786573,0.20415701212134274,79.58429878786572,False
+H2,267858,Original,0.05,Cramer's V,0.02,Noncentral Chi-Square Approximation,0.9999998817290611,1.1827093893135299e-07,99.9999881729061,True
+H2,267858,Original,0.05,Cramer's V,0.05,Noncentral Chi-Square Approximation,1.0,0.0,100.0,True
+H2,267858,Original,0.05,Cramer's V,0.1,Noncentral Chi-Square Approximation,1.0,0.0,100.0,True
+H2,267858,Bonferroni,0.016666666666666666,Cramer's V,0.001,Noncentral Chi-Square Approximation,0.01819275081876042,0.9818072491812396,1.8192750818760421,False
+H2,267858,Bonferroni,0.016666666666666666,Cramer's V,0.005,Noncentral Chi-Square Approximation,0.08956137596800089,0.9104386240319992,8.956137596800088,False
+H2,267858,Bonferroni,0.016666666666666666,Cramer's V,0.01,Noncentral Chi-Square Approximation,0.651107750229766,0.34889224977023403,65.1107750229766,False
+H2,267858,Bonferroni,0.016666666666666666,Cramer's V,0.02,Noncentral Chi-Square Approximation,0.9999990088765134,9.911234866155638e-07,99.99990088765134,True
+H2,267858,Bonferroni,0.016666666666666666,Cramer's V,0.05,Noncentral Chi-Square Approximation,1.0,0.0,100.0,True
+H2,267858,Bonferroni,0.016666666666666666,Cramer's V,0.1,Noncentral Chi-Square Approximation,1.0,0.0,100.0,True
+H3,60,Original,0.05,Correlation Magnitude,0.05,Fisher Z Correlation Benchmark,0.066506414316969,0.933493585683031,6.650641431696901,False
+H3,60,Original,0.05,Correlation Magnitude,0.1,Fisher Z Correlation Benchmark,0.11788392516019243,0.8821160748398076,11.788392516019243,False
+H3,60,Original,0.05,Correlation Magnitude,0.2,Fisher Z Correlation Benchmark,0.33406917106811884,0.6659308289318812,33.40691710681188,False
+H3,60,Original,0.05,Correlation Magnitude,0.3,Fisher Z Correlation Benchmark,0.6468690158952934,0.35313098410470656,64.68690158952934,False
+H3,60,Original,0.05,Correlation Magnitude,0.4,Fisher Z Correlation Benchmark,0.8922375977074881,0.10776240229251188,89.22375977074881,True
+H3,60,Original,0.05,Correlation Magnitude,0.5,Fisher Z Correlation Benchmark,0.9856362727288805,0.014363727271119453,98.56362727288806,True
+H3,60,Bonferroni,0.016666666666666666,Correlation Magnitude,0.05,Fisher Z Correlation Benchmark,0.024678421663775492,0.9753215783362245,2.467842166377549,False
+H3,60,Bonferroni,0.016666666666666666,Correlation Magnitude,0.1,Fisher Z Correlation Benchmark,0.05168338553325236,0.9483166144667476,5.168338553325236,False
+H3,60,Bonferroni,0.016666666666666666,Correlation Magnitude,0.2,Fisher Z Correlation Benchmark,0.1940070175428268,0.8059929824571732,19.40070175428268,False
+H3,60,Bonferroni,0.016666666666666666,Correlation Magnitude,0.3,Fisher Z Correlation Benchmark,0.47721077207536405,0.522789227924636,47.7210772075364,False
+H3,60,Bonferroni,0.016666666666666666,Correlation Magnitude,0.4,Fisher Z Correlation Benchmark,0.7894457269510473,0.2105542730489527,78.94457269510472,False
+H3,60,Bonferroni,0.016666666666666666,Correlation Magnitude,0.5,Fisher Z Correlation Benchmark,0.9602153558241272,0.039784644175872796,96.02153558241272,True

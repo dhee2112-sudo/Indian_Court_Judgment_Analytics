@@ -1,0 +1,7 @@
+Measure,Value
+Observed Shannon Entropy,1.8979284552894093
+Maximum Possible Entropy,3.6635616461296463
+Normalized Entropy,0.5180555532058448
+KL Divergence From Uniform,1.7656331908402374
+Log-Likelihood Improvement,473021.9599920538
+N multiplied by KL Divergence,473021.9599920538

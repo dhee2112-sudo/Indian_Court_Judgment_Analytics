@@ -1,0 +1,2452 @@
+
+
+======================================================================
+CELL 1 | MARKDOWN
+======================================================================
+# Member 1: Temporal and Descriptive Analysis
+
+**Project:** A Statistical and Machine Learning Study of Judicial Disposal Patterns in the Telangana High Court (2021–2025)
+
+**Research question:** How have recorded disposal volumes and disposal-outcome distributions changed over time in the Telangana High Court between 2021 and 2025?
+
+Data: the shared `telangana_hc_analysis_2021_2025.csv`, read locally from `../data/` and never modified. Tables go to `../results/` (CSV), charts to `../figures/` (PNG).
+
+
+======================================================================
+CELL 2 | MARKDOWN
+======================================================================
+## Step 0: Environment check
+
+
+======================================================================
+CELL 3 | CODE
+======================================================================
+import sys
+import pandas as pd
+import numpy as np
+import matplotlib
+import matplotlib.pyplot as plt
+import scipy
+import statsmodels
+import pymannkendall
+
+print("Jupyter is working!")
+print("Python      :", sys.version.split()[0])
+print("pandas      :", pd.__version__)
+print("numpy       :", np.__version__)
+print("matplotlib  :", matplotlib.__version__)
+print("scipy       :", scipy.__version__)
+print("statsmodels :", statsmodels.__version__)
+print("pymannkendall:", pymannkendall.__version__)
+
+--- SAVED OUTPUT ---
+Jupyter is working!
+Python      : 3.12.0
+pandas      : 3.1.1
+numpy       : 2.5.5
+matplotlib  : 3.11.2
+scipy       : 1.18.1
+statsmodels : 0.15.0
+pymannkendall: 1.4.3
+
+
+
+======================================================================
+CELL 4 | MARKDOWN
+======================================================================
+## Step 1: Load and validate the dataset
+
+We read the shared CSV **read-only**. Nothing in this notebook writes back to `../data/`.
+
+`parse_dates` tells pandas to convert the two date columns from text into real dates, so we can later pull out the year and month.
+
+Before any analysis, the data must match what the coordinator published: **267,905 rows, 17 columns, 267,881 unique CNRs**. If it doesn't, we stop and ask the coordinator.
+
+
+======================================================================
+CELL 5 | CODE
+======================================================================
+import pandas as pd
+import numpy as np
+
+DATA_PATH = "../data/telangana_hc_analysis_2021_2025.csv"
+
+df = pd.read_csv(
+    DATA_PATH,
+    parse_dates=["registration_date_clean", "decision_date"],
+    low_memory=False,
+)
+
+EXPECTED_ROWS, EXPECTED_COLS, EXPECTED_CNRS = 267_905, 17, 267_881
+
+n_rows, n_cols = df.shape
+n_cnrs = df["cnr"].nunique()
+
+print(f"Rows       : {n_rows:,}  (expected {EXPECTED_ROWS:,})  -> {'OK' if n_rows == EXPECTED_ROWS else 'MISMATCH'}")
+print(f"Columns    : {n_cols}  (expected {EXPECTED_COLS})  -> {'OK' if n_cols == EXPECTED_COLS else 'MISMATCH'}")
+print(f"Unique CNRs: {n_cnrs:,}  (expected {EXPECTED_CNRS:,})  -> {'OK' if n_cnrs == EXPECTED_CNRS else 'MISMATCH'}")
+print()
+print("Columns:", df.columns.tolist())
+
+--- SAVED OUTPUT ---
+Rows       : 267,905  (expected 267,905)  -> OK
+Columns    : 17  (expected 17)  -> OK
+Unique CNRs: 267,881  (expected 267,881)  -> OK
+
+Columns: ['cnr', 'title', 'case_type', 'description', 'judge', 'judge_count', 'date_of_registration', 'registration_date_clean', 'decision_date', 'disposal_nature', 'pdf_link', 'source_partition_year', 'missing_judge', 'registration_date_placeholder', 'registration_after_decision', 'date_quality_issue', 'registration_after_decision_days']
+
+
+
+======================================================================
+CELL 6 | MARKDOWN
+======================================================================
+### Column types and missing values
+
+- `dtype` is the data type pandas gave each column (`datetime64` = date, `object`/`str` = text, `int64`/`float64` = number).
+- `missing` counts empty cells. We **don't drop** anything: we only record what's missing, so later steps can say exactly which rows they used.
+
+
+======================================================================
+CELL 7 | CODE
+======================================================================
+overview = pd.DataFrame({
+    "dtype": df.dtypes.astype(str),
+    "missing": df.isna().sum(),
+    "missing_%": (df.isna().mean() * 100).round(2),
+    "unique_values": df.nunique(),
+})
+print(overview.to_string())
+
+--- SAVED OUTPUT ---
+                                           dtype  missing  missing_%  unique_values
+cnr                                          str        0       0.00         267881
+title                                        str        0       0.00         267881
+case_type                                    str        3       0.00             63
+description                                  str        0       0.00         246749
+judge                                        str       47       0.02            288
+judge_count                                int64        0       0.00              4
+date_of_registration                         str        0       0.00           6866
+registration_date_clean           datetime64[us]        0       0.00           6866
+decision_date                     datetime64[us]        0       0.00           1111
+disposal_nature                              str        0       0.00             39
+pdf_link                                     str        0       0.00         267900
+source_partition_year                      int64        0       0.00              5
+missing_judge                               bool        0       0.00              2
+registration_date_placeholder               bool        0       0.00              2
+registration_after_decision                 bool        0       0.00              2
+date_quality_issue                          bool        0       0.00              2
+registration_after_decision_days         float64   267183      99.73            132
+
+
+
+======================================================================
+CELL 8 | MARKDOWN
+======================================================================
+### Repeated CNRs and date range
+
+A **CNR** (Case Number Record) identifies one case. Rows outnumber unique CNRs by 24, so some cases have more than one decision/order record.
+
+This matters because the records are **not fully independent**: two rows from the same case aren't two separate cases. In this notebook, counts are of *disposal records*, not unique cases, and we'll say so wherever it matters.
+
+
+======================================================================
+CELL 9 | CODE
+======================================================================
+cnr_counts = df["cnr"].value_counts()
+repeated = cnr_counts[cnr_counts > 1]
+
+print(f"CNRs appearing more than once : {len(repeated):,}")
+print(f"Rows belonging to those CNRs  : {repeated.sum():,}")
+print(f"Extra rows beyond first record: {repeated.sum() - len(repeated):,}  (= rows - unique CNRs = {n_rows - n_cnrs:,})")
+print("Records per repeated CNR:", repeated.value_counts().sort_index().to_dict())
+print()
+for col in ["decision_date", "registration_date_clean"]:
+    s = df[col]
+    print(f"{col}: min={s.min()}, max={s.max()}, missing={s.isna().sum():,}")
+
+--- SAVED OUTPUT ---
+CNRs appearing more than once : 24
+Rows belonging to those CNRs  : 48
+Extra rows beyond first record: 24  (= rows - unique CNRs = 24)
+Records per repeated CNR: {2: 24}
+
+decision_date: min=2021-01-04 00:00:00, max=2025-12-31 00:00:00, missing=0
+registration_date_clean: min=1970-01-01 00:00:00, max=2026-01-27 00:00:00, missing=0
+
+
+
+======================================================================
+CELL 10 | MARKDOWN
+======================================================================
+**Interpretation (Step 1):** The file matches the published dimensions exactly: 267,905 rows, 17 columns, 267,881 unique CNRs. The 24 surplus rows come from 24 CNRs that each have exactly two decision/order records. Decision dates run from 4 Jan 2021 to 31 Dec 2025 with none missing. Registration dates include the 1970 placeholder, which is flagged rather than removed.
+
+
+======================================================================
+CELL 11 | MARKDOWN
+======================================================================
+### Data dictionary and cleaning log
+
+The **data dictionary** says what each column means. The **cleaning log** records what the coordinator already did to the raw data. Read both before interpreting any column, so we don't redo or undo the shared cleaning.
+
+
+======================================================================
+CELL 12 | CODE
+======================================================================
+pd.set_option("display.max_colwidth", None)
+pd.set_option("display.width", 200)
+
+dictionary = pd.read_csv("../data/telangana_hc_data_dictionary.csv")
+cleaning_log = pd.read_csv("../data/telangana_hc_cleaning_log.csv")
+
+display(dictionary)
+display(cleaning_log)
+
+--- SAVED OUTPUT ---
+                         column_name                 description data_type                                                                                     interpretation
+0                                cnr             Case identifier    string                   Unique case reference identifier. Some CNRs appear in multiple decision records.
+1                              title                  Case title    string                                                      Original case title from the source metadata.
+2                          case_type                   Case type    string                     Extracted case category from the title. Three records have missing case types.
+3                        description            Case description    string                                                  Description text provided in the source metadata.
+4                              judge             Judge or judges    string         Original judge name or comma-separated names. Forty-seven records have blank judge values.
+5                        judge_count            Number of judges   integer  Number of individual judges extracted from the judge field. Zero indicates a missing judge entry.
+6               date_of_registration  Original registration date    string                                                       Registration date as supplied by the source.
+7            registration_date_clean    Parsed registration date  datetime                           Parsed date using day-month-year format. Source anomalies are preserved.
+8                      decision_date               Decision date  datetime                                     Date of the decision/order as recorded in the source metadata.
+9                    disposal_nature            Disposal outcome    string                   Original disposal or case outcome label. All 39 source categories are preserved.
+10                          pdf_link                    PDF path    string          Relative PDF path supplied by the source. Actual PDF accessibility has not been verified.
+11             source_partition_year       Source partition year   integer              Year partition from which the metadata record was downloaded, based on decision year.
+12                     missing_judge          Missing judge flag   boolean                                                                True when the judge field is blank.
+13     registration_date_placeholder       Placeholder date flag   boolean                                         True when registration date is the 01-01-1970 placeholder.
+14       registration_after_decision     Date order anomaly flag   boolean                                           True when registration date is later than decision date.
+15                date_quality_issue           Date quality flag   boolean    True when either a placeholder registration date or registration-after-decision anomaly exists.
+16  registration_after_decision_days             Date difference     float    Number of days registration occurs after decision, populated only for the 722 affected records.
+
+--- SAVED OUTPUT ---
+                         stage                                                  operation                                               finding     status
+0              Data collection     Downloaded Telangana High Court metadata for 2021–2025                             267,905 records collected  Completed
+1            Schema validation        Compared schemas and data types across yearly files                    All five yearly schemas consistent  Completed
+2     Decision date validation       Checked missing dates and partition-year consistency     No missing dates; all match source partition year  Completed
+3               CNR validation  Checked missing values, length, formatting and uniqueness            No missing/blank values; all 16 characters  Completed
+4         Duplicate validation          Checked exact duplicate records and repeated CNRs         0 exact duplicates; 24 repeated CNRs retained  Completed
+5    Registration date parsing                                Parsed dates using %d-%m-%Y                           267,905 successfully parsed  Completed
+6      Registration date audit                               Identified placeholder dates                   16 records dated 01-01-1970 flagged  Completed
+7           Date anomaly audit            Compared registration dates with decision dates           722 records flagged; source values retained  Completed
+8            HTML verification                   Checked original HTML for date anomalies  Issues confirmed in source; no automatic corrections  Completed
+9                  Judge audit                    Checked missing values and judge counts   47 missing judge entries; 68 individual judge names  Completed
+10              Disposal audit            Checked outcome labels and category consistency                       39 original categories retained  Completed
+11        Case type extraction                      Extracted case type from title prefix                 267,902 extracted; 3 missing retained  Completed
+12              PDF path audit                    Compared PDF paths in metadata and HTML   All 267,905 paths match; actual PDF access untested  Completed
+13  Description and HTML audit             Checked missing values, lengths and duplicates             No missing descriptions or HTML fragments  Completed
+14   Analysis dataset creation                 Selected useful source and derived columns                           267,905 rows and 17 columns  Completed
+15            Final validation                      Compared master and analysis datasets                 Record count and CNR values preserved  Completed
+16             Data dictionary                    Documented all analysis dataset columns                                 17 columns documented  Completed
+
+
+======================================================================
+CELL 13 | MARKDOWN
+======================================================================
+### Data-quality flags
+
+The coordinator added `True`/`False` flag columns instead of deleting problem rows. We count them here so the findings can report them. We **keep** every row: our analysis is based on `decision_date`, which has no missing values.
+
+
+======================================================================
+CELL 14 | CODE
+======================================================================
+flag_cols = ["missing_judge", "registration_date_placeholder", "registration_after_decision", "date_quality_issue"]
+flags = pd.DataFrame({
+    "rows_flagged": df[flag_cols].sum(),
+    "percent": (df[flag_cols].mean() * 100).round(3),
+})
+print(flags.to_string())
+print()
+print("Decision records by source_partition_year:")
+print(df["source_partition_year"].value_counts().sort_index().to_string())
+print()
+print("Number of distinct disposal_nature categories:", df["disposal_nature"].nunique())
+
+--- SAVED OUTPUT ---
+                               rows_flagged  percent
+missing_judge                            47    0.018
+registration_date_placeholder            16    0.006
+registration_after_decision             722    0.269
+date_quality_issue                      738    0.275
+
+Decision records by source_partition_year:
+
+
+--- SAVED OUTPUT ---
+source_partition_year
+2021    39728
+2022    71594
+2023    66857
+2024    38931
+2025    50795
+
+Number of distinct disposal_nature categories: 39
+
+
+
+======================================================================
+CELL 15 | MARKDOWN
+======================================================================
+**Interpretation (data quality):** All counts agree with the cleaning log: 47 missing judges, 16 placeholder registration dates, 722 registrations recorded after the decision, and 39 outcome categories. None of these flags affect `decision_date`, so no rows are excluded from the temporal analysis. The flags are reported for transparency.
+
+
+======================================================================
+CELL 16 | MARKDOWN
+======================================================================
+## Step 2: Annual and monthly disposal-record counts
+
+### 2a. Extract year and month from the decision date
+
+We add three helper columns **to the in-memory copy only**; the CSV file is never changed:
+
+- `decision_year`: e.g. 2023
+- `decision_month`: 1–12
+- `year_month`: a monthly *period* such as `2023-07`. It treats a whole month as one unit, which is what we need for a monthly time series.
+
+We also check that `decision_year` always matches `source_partition_year`. The cleaning log says it should, and confirming it costs one line.
+
+
+======================================================================
+CELL 17 | CODE
+======================================================================
+df["decision_year"] = df["decision_date"].dt.year
+df["decision_month"] = df["decision_date"].dt.month
+df["year_month"] = df["decision_date"].dt.to_period("M")
+
+mismatch = (df["decision_year"] != df["source_partition_year"]).sum()
+print("Rows where decision_year != source_partition_year:", mismatch)
+print("Years present :", sorted(df["decision_year"].unique()))
+print("Months present:", df["year_month"].nunique(), "distinct year-months")
+
+--- SAVED OUTPUT ---
+Rows where decision_year != source_partition_year: 0
+Years present : [np.int32(2021), np.int32(2022), np.int32(2023), np.int32(2024), np.int32(2025)]
+Months present: 60 distinct year-months
+
+
+
+======================================================================
+CELL 18 | MARKDOWN
+======================================================================
+### 2b. Annual disposal-record counts
+
+For each decision year we count:
+
+- `disposal_records`: number of decision/order **records**. This is the main measure used in this notebook.
+- `unique_cnrs`: number of distinct cases with a decision that year. It differs from records only where a repeated CNR has both records in the same year.
+- `share_of_records_%`: that year's share of all 267,905 records.
+- `change_vs_prev_%`: percentage change from the previous year, as a descriptive figure only.
+
+**Interpretation limits:** these are *recorded disposal volumes* in the published metadata. They are **not** filing counts, pending counts or clearance rates, so they can't show court efficiency or backlog reduction.
+
+
+======================================================================
+CELL 19 | CODE
+======================================================================
+from pathlib import Path
+
+RESULTS = Path("../results")
+FIGURES = Path("../figures")
+RESULTS.mkdir(exist_ok=True)
+FIGURES.mkdir(exist_ok=True)
+
+annual = (
+    df.groupby("decision_year")
+      .agg(disposal_records=("cnr", "size"), unique_cnrs=("cnr", "nunique"))
+      .reset_index()
+)
+annual["share_of_records_%"] = (annual["disposal_records"] / annual["disposal_records"].sum() * 100).round(2)
+annual["change_vs_prev_%"] = (annual["disposal_records"].pct_change() * 100).round(2)
+
+print(annual.to_string(index=False))
+print()
+print("Total records:", f"{annual['disposal_records'].sum():,}")
+print("Sum of yearly unique CNRs:", f"{annual['unique_cnrs'].sum():,}", "(vs", f"{df['cnr'].nunique():,}", "unique overall)")
+
+annual.to_csv(RESULTS / "01_annual_disposal_counts.csv", index=False)
+print("\nSaved -> results/01_annual_disposal_counts.csv")
+
+--- SAVED OUTPUT ---
+ decision_year  disposal_records  unique_cnrs  share_of_records_%  change_vs_prev_%
+          2021             39728        39728               14.83               NaN
+          2022             71594        71592               26.72             80.21
+          2023             66857        66857               24.96             -6.62
+          2024             38931        38930               14.53            -41.77
+          2025             50795        50791               18.96             30.47
+
+Total records: 267,905
+
+
+--- SAVED OUTPUT ---
+Sum of yearly unique CNRs: 267,898 (vs 267,881 unique overall)
+
+
+--- SAVED OUTPUT ---
+
+Saved -> results/01_annual_disposal_counts.csv
+
+
+
+======================================================================
+CELL 20 | MARKDOWN
+======================================================================
+### 2c. Monthly disposal-record counts
+
+We build a complete calendar of **all 60 months** (Jan 2021–Dec 2025) and fit the counts onto it. If a month had no records, it shows up as 0 instead of quietly disappearing, and we print how many such months there are. The Mann–Kendall trend test later needs an evenly spaced series with no gaps.
+
+We also note where repeated CNRs fall: if both records of a case land in the same month, that month counts the case twice.
+
+
+======================================================================
+CELL 21 | CODE
+======================================================================
+all_months = pd.period_range("2021-01", "2025-12", freq="M")
+
+monthly_counts = df.groupby("year_month").size()
+monthly = (
+    monthly_counts.reindex(all_months, fill_value=0)
+                  .rename_axis("year_month")
+                  .reset_index(name="disposal_records")
+)
+monthly["decision_year"] = monthly["year_month"].dt.year
+monthly["decision_month"] = monthly["year_month"].dt.month
+monthly["unique_cnrs"] = (
+    df.groupby("year_month")["cnr"].nunique().reindex(all_months, fill_value=0).values
+)
+monthly = monthly[["year_month", "decision_year", "decision_month", "disposal_records", "unique_cnrs"]]
+
+print("Months in series      :", len(monthly))
+print("Months with 0 records :", (monthly["disposal_records"] == 0).sum())
+print("Total records         :", f"{monthly['disposal_records'].sum():,}")
+print()
+
+# Wide view: rows = month, columns = year
+wide = monthly.pivot(index="decision_month", columns="decision_year", values="disposal_records")
+print("Records per month (rows = month 1-12, columns = year):")
+print(wide.to_string())
+
+# Where do the repeated CNRs fall?
+rep_cnrs = df["cnr"].value_counts()
+rep_rows = df[df["cnr"].isin(rep_cnrs[rep_cnrs > 1].index)]
+same_month = rep_rows.groupby("cnr")["year_month"].nunique().eq(1).sum()
+same_year = rep_rows.groupby("cnr")["decision_year"].nunique().eq(1).sum()
+print(f"\nRepeated CNRs (24): both records in same month = {same_month}, same year = {same_year}")
+
+monthly_out = monthly.copy()
+monthly_out["year_month"] = monthly_out["year_month"].astype(str)
+monthly_out.to_csv(RESULTS / "01_monthly_disposal_counts.csv", index=False)
+print("\nSaved -> results/01_monthly_disposal_counts.csv")
+
+--- SAVED OUTPUT ---
+Months in series      : 60
+Months with 0 records : 0
+Total records         : 267,905
+
+Records per month (rows = month 1-12, columns = year):
+decision_year   2021   2022  2023  2024  2025
+decision_month                               
+1               1854   2693  5582  5114  4515
+2               3469   6939  5965  4790  5705
+3               3788  12158  6205  3456  5241
+4               3722   8234  5500  2894  5738
+5                211    394   259   634  1442
+6               3440   5424  5788  1651  3440
+7               3916   6035  5031  2021  3955
+8               3056   4778  7699  2539  4144
+9               3353   7423  6152  3851  5390
+10              2455   4541  5529  3402  4176
+11              5131   6423  6450  4127  3278
+12              5333   6552  6697  4452  3771
+
+
+--- SAVED OUTPUT ---
+
+Repeated CNRs (24): both records in same month = 3, same year = 7
+
+
+--- SAVED OUTPUT ---
+
+Saved -> results/01_monthly_disposal_counts.csv
+
+
+
+======================================================================
+CELL 22 | MARKDOWN
+======================================================================
+**Interpretation (Step 2):** Recorded disposals were highest in 2022 (71,594) and lowest in 2024 (38,931). They don't move in one direction: +80% in 2022, −7% in 2023, −42% in 2024, +30% in 2025. All 60 months have records. May is far below other months in every year (211–1,442 records), and March 2022 (12,158) is the single largest month.
+
+Of the 24 repeated CNRs, 17 have their two records in different years. So summing yearly unique CNRs (267,898) slightly exceeds the overall unique count (267,881). These are counts of **recorded disposals**. They don't measure filings, pendency, clearance or efficiency.
+
+
+======================================================================
+CELL 23 | MARKDOWN
+======================================================================
+## Step 3: Descriptive statistics and disposal-outcome proportions
+
+### 3a. Descriptive statistics of monthly disposal-record counts
+
+Each of the 60 months is one observation. For the whole period and for each year we report:
+
+| Statistic | Meaning |
+|---|---|
+| mean | average records per month |
+| median | middle month; less affected by extreme months (like May) than the mean |
+| std | standard deviation, i.e. how far months typically sit from the mean |
+| CV_% | coefficient of variation = std / mean × 100, which compares spread between years of different size |
+| min / Q1 / Q3 / max | smallest, 25th percentile, 75th percentile, largest |
+| IQR | Q3 − Q1, the spread of the middle half of months |
+| skewness | > 0 means a long tail of unusually high months; < 0 a tail of unusually low months |
+
+Each year has only 12 months, so per-year statistics are rough summaries, not precise estimates.
+
+
+======================================================================
+CELL 24 | CODE
+======================================================================
+def describe_counts(s: pd.Series) -> pd.Series:
+    q1, q3 = s.quantile([0.25, 0.75])
+    return pd.Series({
+        "n_months": s.size,
+        "total_records": s.sum(),
+        "mean": s.mean(),
+        "median": s.median(),
+        "std": s.std(ddof=1),
+        "CV_%": s.std(ddof=1) / s.mean() * 100,
+        "min": s.min(),
+        "Q1": q1,
+        "Q3": q3,
+        "max": s.max(),
+        "IQR": q3 - q1,
+        "skewness": s.skew(),
+    })
+
+monthly_stats = monthly.groupby("decision_year")["disposal_records"].apply(describe_counts).unstack()
+monthly_stats.loc["2021-2025 (all 60 months)"] = describe_counts(monthly["disposal_records"])
+monthly_stats.index.name = "period"
+monthly_stats = monthly_stats.round(2)
+
+print(monthly_stats.to_string())
+
+low = monthly.nsmallest(5, "disposal_records")[["year_month", "disposal_records"]]
+high = monthly.nlargest(5, "disposal_records")[["year_month", "disposal_records"]]
+print("\nFive lowest months:\n", low.to_string(index=False))
+print("\nFive highest months:\n", high.to_string(index=False))
+
+monthly_stats.to_csv(RESULTS / "01_monthly_descriptive_stats.csv")
+print("\nSaved -> results/01_monthly_descriptive_stats.csv")
+
+--- SAVED OUTPUT ---
+                           n_months  total_records     mean  median      std   CV_%     min       Q1       Q3      max      IQR  skewness
+period                                                                                                                                   
+2021                           12.0        39728.0  3310.67  3454.5  1373.03  41.47   211.0  2905.75  3820.00   5333.0   914.25     -0.79
+2022                           12.0        71594.0  5966.17  6229.0  2901.52  48.63   394.0  4718.75  7060.00  12158.0  2341.25      0.18
+2023                           12.0        66857.0  5571.42  5876.5  1809.74  32.48   259.0  5521.75  6266.25   7699.0   744.50     -2.54
+2024                           12.0        38931.0  3244.25  3429.0  1349.39  41.59   634.0  2409.50  4208.25   5114.0  1798.75     -0.49
+2025                           12.0        50795.0  4232.92  4160.0  1224.69  28.93  1442.0  3688.25  5278.25   5738.0  1590.00     -0.83
+2021-2025 (all 60 months)      60.0       267905.0  4465.08  4483.5  2107.89  47.21   211.0  3389.75  5713.25  12158.0  2323.50      0.48
+
+Five lowest months:
+ year_month  disposal_records
+   2021-05               211
+   2023-05               259
+   2022-05               394
+   2024-05               634
+   2025-05              1442
+
+Five highest months:
+ year_month  disposal_records
+   2022-03             12158
+   2022-04              8234
+   2023-08              7699
+   2022-09              7423
+   2022-02              6939
+
+Saved -> results/01_monthly_descriptive_stats.csv
+
+
+
+======================================================================
+CELL 25 | MARKDOWN
+======================================================================
+### 3b. Disposal-outcome proportions, all years combined
+
+`disposal_nature` holds the **original** outcome labels. We keep all 39 categories exactly as recorded and don't merge or rename them. Any grouping for a specific test will be done later, stated openly, and saved as a separate table.
+
+The proportions here are shares of **records**. The 24 repeated CNRs add at most 24 records (0.009% of the data), so they can't noticeably change these shares.
+
+
+======================================================================
+CELL 26 | CODE
+======================================================================
+outcome_overall = (
+    df["disposal_nature"].value_counts()
+      .rename_axis("disposal_nature")
+      .reset_index(name="records")
+)
+outcome_overall["proportion_%"] = (outcome_overall["records"] / len(df) * 100).round(3)
+outcome_overall["cumulative_%"] = outcome_overall["proportion_%"].cumsum().round(3)
+outcome_overall.index = range(1, len(outcome_overall) + 1)
+
+print(outcome_overall.to_string())
+print(f"\nCategories: {len(outcome_overall)}")
+for k in (1, 3, 5, 10):
+    print(f"Top {k:>2} categories cover {outcome_overall['proportion_%'].head(k).sum():.2f}% of records")
+print("Categories with < 100 records:", (outcome_overall["records"] < 100).sum())
+
+outcome_overall.to_csv(RESULTS / "01_disposal_outcome_overall.csv", index_label="rank")
+print("\nSaved -> results/01_disposal_outcome_overall.csv")
+
+--- SAVED OUTPUT ---
+                   disposal_nature  records  proportion_%  cumulative_%
+1             DISPOSED OF NO COSTS   116079        43.328        43.328
+2                 ALLOWED NO COSTS    33910        12.657        55.985
+3                        DISMISSED    28168        10.514        66.499
+4         DISMISSED AS INFRUCTUOUS    25648         9.574        76.073
+5                        WITHDRAWN    20068         7.491        83.564
+6                  CLOSED NO COSTS    17197         6.419        89.983
+7     DISMISSED AS NON PROSECUTION     7096         2.649        92.632
+8               DISMISSED NO COSTS     5786         2.160        94.792
+9          PARTLY ALLOWED NO COSTS     5224         1.950        96.742
+10           DISMISSED FOR DEFAULT     2166         0.808        97.550
+11                         ORDERED     1389         0.518        98.068
+12      DISPOSED OF AS INFRUCTUOUS     1387         0.518        98.586
+13                      COMPROMISE      652         0.243        98.829
+14        DISMISSED AS NOT PRESSED      619         0.231        99.060
+15             DISMISSED AS ABATED      598         0.223        99.283
+16                        REJECTED      535         0.200        99.483
+17              ALLOWED WITH COSTS      299         0.112        99.595
+18            DISMISSED WITH COSTS      265         0.099        99.694
+19           CLOSED AS INFRUCTUOUS      208         0.078        99.772
+20      DISPOSED OF AS NOT PRESSED      193         0.072        99.844
+21         ALLOWED REMAND NO COSTS      182         0.068        99.912
+22          DISPOSED OF WITH COSTS       98         0.037        99.949
+23                         SETTLED       26         0.010        99.959
+24               CLOSED WITH COSTS       24         0.009        99.968
+25  DISMISSED SETTLED OUT OF COURT       19         0.007        99.975
+26           CLOSED AS NOT PRESSED       18         0.007        99.982
+27                        REMANDED       18         0.007        99.989
+28       PARTLY ALLOWED WITH COSTS       11         0.004        99.993
+29           DISMISSED AS REMANDED        4         0.001        99.994
+30                PARTLY WITHDRAWN        3         0.001        99.995
+31                         DROPPED        3         0.001        99.996
+32                      COMPOUNDED        3         0.001        99.997
+33                        ANSWERED        2         0.001        99.998
+34               RETURN TO COUNSEL        2         0.001        99.999
+35        TRANSFERED TO LOK ADALAT        1         0.000        99.999
+36        OFFICE OBJECTIONS UPHELD        1         0.000        99.999
+37     TRANSFERED TO CAT,HYDERABAD        1         0.000        99.999
+38  Transferred to NCLT, Hyderabad        1         0.000        99.999
+39                       REDUNDANT        1         0.000        99.999
+
+Categories: 39
+Top  1 categories cover 43.33% of records
+Top  3 categories cover 66.50% of records
+Top  5 categories cover 83.56% of records
+Top 10 categories cover 97.55% of records
+Categories with < 100 records: 18
+
+
+--- SAVED OUTPUT ---
+
+Saved -> results/01_disposal_outcome_overall.csv
+
+
+
+======================================================================
+CELL 27 | MARKDOWN
+======================================================================
+### 3c. Disposal-outcome proportions by decision year
+
+A **cross-tabulation** counts records for every (outcome × year) pair. We save two versions:
+
+- **counts**: raw numbers, which the chi-square test in a later step will use
+- **column %**: within each year, the share of that year's records in each outcome. This compares outcome *mix* across years even though yearly totals differ a lot.
+
+We also flag **sparse cells** (fewer than 5 records). The chi-square test assumes expected counts of at least 5 in most cells, so this tells us early whether the test can use all 39 categories as they are.
+
+
+======================================================================
+CELL 28 | CODE
+======================================================================
+year_order = sorted(df["decision_year"].unique())
+cat_order = outcome_overall["disposal_nature"].tolist()  # most frequent first
+
+xtab = pd.crosstab(df["disposal_nature"], df["decision_year"]).reindex(index=cat_order, columns=year_order)
+xtab_pct = (xtab / xtab.sum(axis=0) * 100).round(3)
+
+print("Column % (share of each year's records), all 39 categories:")
+print(xtab_pct.to_string())
+
+print("\nRaw-count cells:", xtab.size)
+print("Cells with 0 records :", (xtab == 0).sum().sum())
+print("Cells with < 5 records:", (xtab < 5).sum().sum())
+print("Categories absent in at least one year:", (xtab == 0).any(axis=1).sum())
+
+xtab.to_csv(RESULTS / "01_disposal_outcome_by_year_counts.csv")
+xtab_pct.to_csv(RESULTS / "01_disposal_outcome_by_year_column_pct.csv")
+print("\nSaved -> results/01_disposal_outcome_by_year_counts.csv")
+print("Saved -> results/01_disposal_outcome_by_year_column_pct.csv")
+
+--- SAVED OUTPUT ---
+Column % (share of each year's records), all 39 categories:
+decision_year                     2021    2022    2023    2024    2025
+disposal_nature                                                       
+DISPOSED OF NO COSTS            39.307  48.989  38.599  41.807  45.886
+ALLOWED NO COSTS                13.293  12.279  11.212  13.103  14.255
+DISMISSED                        7.720   9.532  12.833  11.389  10.361
+DISMISSED AS INFRUCTUOUS        11.156   8.964  10.730   8.279   8.664
+WITHDRAWN                       10.094   6.745   6.972   7.339   7.306
+CLOSED NO COSTS                  8.143   3.523   8.744   7.107   5.566
+DISMISSED AS NON PROSECUTION     1.518   2.168   3.353   3.614   2.544
+DISMISSED NO COSTS               3.851   2.753   2.272   1.243   0.555
+PARTLY ALLOWED NO COSTS          0.677   2.260   2.146   2.712   1.666
+DISMISSED FOR DEFAULT            0.881   0.994   0.616   0.534   0.953
+ORDERED                          1.261   0.376   0.432   0.280   0.435
+DISPOSED OF AS INFRUCTUOUS       0.967   0.577   0.525   0.306   0.236
+COMPROMISE                       0.015   0.029   0.281   0.681   0.339
+DISMISSED AS NOT PRESSED         0.211   0.163   0.196   0.372   0.280
+DISMISSED AS ABATED              0.058   0.229   0.302   0.298   0.183
+REJECTED                         0.025   0.013   0.340   0.347   0.303
+ALLOWED WITH COSTS               0.141   0.054   0.045   0.113   0.256
+DISMISSED WITH COSTS             0.161   0.144   0.088   0.057   0.033
+CLOSED AS INFRUCTUOUS            0.000   0.010   0.081   0.259   0.091
+DISPOSED OF AS NOT PRESSED       0.332   0.028   0.036   0.013   0.024
+ALLOWED REMAND NO COSTS          0.028   0.063   0.124   0.085   0.020
+DISPOSED OF WITH COSTS           0.088   0.035   0.031   0.018   0.020
+SETTLED                          0.005   0.029   0.000   0.008   0.000
+CLOSED WITH COSTS                0.028   0.007   0.007   0.003   0.004
+DISMISSED SETTLED OUT OF COURT   0.000   0.011   0.015   0.003   0.000
+CLOSED AS NOT PRESSED            0.025   0.001   0.006   0.003   0.004
+REMANDED                         0.005   0.006   0.000   0.013   0.014
+PARTLY ALLOWED WITH COSTS        0.003   0.007   0.003   0.005   0.002
+DISMISSED AS REMANDED            0.000   0.004   0.001   0.000   0.000
+PARTLY WITHDRAWN                 0.003   0.001   0.001   0.000   0.000
+DROPPED                          0.003   0.003   0.000   0.000   0.000
+COMPOUNDED                       0.000   0.000   0.000   0.008   0.000
+ANSWERED                         0.000   0.001   0.001   0.000   0.000
+RETURN TO COUNSEL                0.000   0.000   0.003   0.000   0.000
+TRANSFERED TO LOK ADALAT         0.003   0.000   0.000   0.000   0.000
+OFFICE OBJECTIONS UPHELD         0.000   0.001   0.000   0.000   0.000
+TRANSFERED TO CAT,HYDERABAD      0.000   0.000   0.001   0.000   0.000
+Transferred to NCLT, Hyderabad   0.000   0.000   0.000   0.003   0.000
+REDUNDANT                        0.000   0.000   0.000   0.000   0.002
+
+Raw-count cells: 195
+Cells with 0 records : 45
+Cells with < 5 records: 76
+Categories absent in at least one year: 15
+
+Saved -> results/01_disposal_outcome_by_year_counts.csv
+Saved -> results/01_disposal_outcome_by_year_column_pct.csv
+
+
+
+======================================================================
+CELL 29 | MARKDOWN
+======================================================================
+**Interpretation (Step 3):** Monthly volume is highly variable: CV = 47% across all 60 months, and the five lowest months are all Mays. The outcome distribution is very concentrated. DISPOSED OF NO COSTS alone is 43.3% of records, the top 5 categories cover 83.6%, and 18 of the 39 categories have fewer than 100 records.
+
+The mix shifts across years. For example, DISMISSED rose from 7.7% (2021) to 12.8% (2023), and DISMISSED NO COSTS fell from 3.9% to 0.6%. Some shifts may reflect changes in *labelling practice* rather than in outcomes, and this data can't tell the two apart. 76 of 195 year × outcome cells have fewer than 5 records, so the chi-square test (Step 6) needs a stated pooling rule.
+
+
+======================================================================
+CELL 30 | MARKDOWN
+======================================================================
+## Step 4: Annual and monthly charts
+
+We make four charts and save each as a PNG in `../figures/`:
+
+1. **Annual disposal records**: one bar per year.
+2. **Monthly disposal records**: the 60-month series, with every May marked and a 12-month rolling average to show the underlying level.
+3. **Month × year heatmap**: darker = more records. This makes the seasonal pattern easy to see.
+4. **Outcome mix by year**: 100% stacked bars of outcome shares.
+
+Style choices: one consistent colour palette, thin marks, light gridlines, and labels only where they help. All charts show **disposal records** (decision/order records), not unique cases.
+
+The first cell sets up the shared style.
+
+
+======================================================================
+CELL 31 | CODE
+======================================================================
+import matplotlib.pyplot as plt
+import matplotlib.ticker as mticker
+from matplotlib.colors import LinearSegmentedColormap
+
+# Colour palette: fixed order, colour-blind checked
+SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
+OTHER_GREY = "#b5b3ab"
+SURFACE, INK, INK2, MUTED, GRID, AXIS = "#fcfcfb", "#0b0b0b", "#52514e", "#898781", "#e1e0d9", "#c3c2b7"
+BLUE_RAMP = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
+
+plt.rcParams.update({
+    "font.family": ["Segoe UI", "DejaVu Sans"],
+    "font.size": 10,
+    "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
+    "axes.edgecolor": AXIS, "axes.labelcolor": INK2, "axes.titlecolor": INK,
+    "axes.titlesize": 13, "axes.titleweight": "semibold", "axes.titlelocation": "left",
+    "axes.spines.top": False, "axes.spines.right": False, "axes.spines.left": False,
+    "axes.grid": True, "axes.grid.axis": "y", "grid.color": GRID, "grid.linewidth": 0.8,
+    "xtick.color": MUTED, "ytick.color": MUTED, "xtick.labelcolor": INK2, "ytick.labelcolor": INK2,
+    "ytick.left": False, "legend.frameon": False, "legend.labelcolor": INK2,
+    "savefig.dpi": 200, "savefig.bbox": "tight",
+})
+
+import logging
+logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)  # hide harmless font-fallback notices
+
+thousands = mticker.FuncFormatter(lambda x, _: f"{x:,.0f}")
+
+def add_subtitle(ax, text):
+    ax.text(0, 1.02, text, transform=ax.transAxes, color=INK2, fontsize=9.5, va="bottom")
+
+def add_source(fig, extra="", y=-0.02):
+    note = "Source: telangana_hc_analysis_2021_2025.csv (267,905 decision/order records; 267,881 unique CNRs)."
+    fig.text(0.01, y, note + (" " + extra if extra else ""), color=MUTED, fontsize=8, ha="left", va="top")
+
+print("Chart style ready.")
+
+--- SAVED OUTPUT ---
+Chart style ready.
+
+
+
+======================================================================
+CELL 32 | MARKDOWN
+======================================================================
+### 4a. Annual disposal records
+
+A bar chart fits here: the job is comparing **totals** across five years. The value is printed on each bar, so the exact numbers can be read without the axis.
+
+
+======================================================================
+CELL 33 | CODE
+======================================================================
+fig, ax = plt.subplots(figsize=(8, 4.8))
+bars = ax.bar(annual["decision_year"].astype(str), annual["disposal_records"], width=0.55, color=SERIES[0], zorder=2)
+ax.bar_label(bars, labels=[f"{v:,}" for v in annual["disposal_records"]], padding=4, color=INK, fontsize=10)
+ax.yaxis.set_major_formatter(thousands)
+ax.set_ylim(0, annual["disposal_records"].max() * 1.15)
+ax.set_ylabel("Disposal records")
+ax.set_title("Recorded disposals by decision year, 2021–2025", pad=24)
+add_subtitle(ax, "Telangana High Court · decision/order records per calendar year")
+ax.tick_params(axis="x", length=0)
+add_source(fig)
+
+fig.savefig(FIGURES / "01_annual_disposal_records.png")
+plt.show()
+print("Saved -> figures/01_annual_disposal_records.png")
+
+--- SAVED OUTPUT ---
+<Figure size 800x480 with 1 Axes>
+
+--- SAVED OUTPUT ---
+Saved -> figures/01_annual_disposal_records.png
+
+
+
+======================================================================
+CELL 34 | MARKDOWN
+======================================================================
+### 4b. Monthly disposal records (60 months)
+
+A line chart shows **change over time**. Two extra layers:
+
+- **May markers** (orange dots): the recurring low month found in Step 2.
+- **12-month rolling average** (dashed): the average of the surrounding 12 months. Seasonal dips like May cancel out in it, so it shows the *underlying level*. It's centred, so it's undefined for the first and last 6 months.
+
+The March 2022 peak is labelled because it's the largest single month.
+
+
+======================================================================
+CELL 35 | CODE
+======================================================================
+m = monthly.copy()
+m["date"] = m["year_month"].dt.to_timestamp()
+m["rolling_12m"] = m["disposal_records"].rolling(12, center=True).mean()
+
+fig, ax = plt.subplots(figsize=(11, 5))
+ax.plot(m["date"], m["disposal_records"], color=SERIES[0], linewidth=2, label="Monthly disposal records", zorder=3)
+ax.plot(m["date"], m["rolling_12m"], color=INK2, linewidth=1.6, linestyle=(0, (5, 3)), label="12-month centred rolling average", zorder=2)
+
+may = m[m["decision_month"] == 5]
+ax.scatter(may["date"], may["disposal_records"], s=50, color=SERIES[1], edgecolor=SURFACE, linewidth=2, zorder=4, label="May (recurring low month)")
+
+peak = m.loc[m["disposal_records"].idxmax()]
+ax.annotate(f"Mar 2022: {peak['disposal_records']:,}", xy=(peak["date"], peak["disposal_records"]),
+            xytext=(18, -4), textcoords="offset points", color=INK, fontsize=9.5, va="center",
+            arrowprops=dict(arrowstyle="-", color=MUTED, linewidth=0.8))
+
+for yr in range(2022, 2026):
+    ax.axvline(pd.Timestamp(f"{yr}-01-01"), color=GRID, linewidth=0.8, zorder=1)
+
+ax.yaxis.set_major_formatter(thousands)
+ax.set_ylim(0, m["disposal_records"].max() * 1.1)
+ax.set_ylabel("Disposal records per month")
+ax.set_xlim(m["date"].min() - pd.Timedelta(days=15), m["date"].max() + pd.Timedelta(days=15))
+ax.xaxis.set_major_locator(plt.matplotlib.dates.MonthLocator(bymonth=[1, 7]))
+ax.xaxis.set_major_formatter(plt.matplotlib.dates.DateFormatter("%b\n%Y"))
+ax.tick_params(axis="x", length=0)
+ax.set_title("Monthly recorded disposals, January 2021 – December 2025", pad=24)
+add_subtitle(ax, "Telangana High Court · decision/order records per month (n = 60 months)")
+ax.legend(loc="upper center", ncol=3, fontsize=9, bbox_to_anchor=(0.5, -0.16))
+add_source(fig, "Rolling average is centred, so it starts and ends 6 months in.", y=-0.1)
+
+fig.savefig(FIGURES / "01_monthly_disposal_records.png")
+plt.show()
+print("Saved -> figures/01_monthly_disposal_records.png")
+
+--- SAVED OUTPUT ---
+<Figure size 1100x500 with 1 Axes>
+
+--- SAVED OUTPUT ---
+Saved -> figures/01_monthly_disposal_records.png
+
+
+
+======================================================================
+CELL 36 | MARKDOWN
+======================================================================
+### 4c. Month × year heatmap
+
+Each cell is one month, with a darker blue for more records and the count printed inside. Reading **down a column** shows the pattern within a year. Reading **across a row** compares the same month over five years. If a month stays pale in every year, that's a sign of **seasonality**.
+
+
+======================================================================
+CELL 37 | CODE
+======================================================================
+month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+heat = monthly.pivot(index="decision_month", columns="decision_year", values="disposal_records")
+
+cmap = LinearSegmentedColormap.from_list("blue_seq", BLUE_RAMP)
+fig, ax = plt.subplots(figsize=(7.5, 7))
+im = ax.imshow(heat.values, cmap=cmap, aspect="auto", vmin=0, vmax=heat.values.max())
+
+for i in range(heat.shape[0]):
+    for j in range(heat.shape[1]):
+        v = heat.values[i, j]
+        dark_cell = v > heat.values.max() * 0.55
+        ax.text(j, i, f"{v:,}", ha="center", va="center", fontsize=9, color="#ffffff" if dark_cell else INK)
+
+ax.set_xticks(range(heat.shape[1]), heat.columns.astype(str))
+ax.set_yticks(range(12), month_names)
+ax.tick_params(length=0)
+ax.grid(False)
+for s in ax.spines.values():
+    s.set_visible(False)
+ax.set_xticks(np.arange(-0.5, heat.shape[1]), minor=True)
+ax.set_yticks(np.arange(-0.5, 12), minor=True)
+ax.grid(which="minor", color=SURFACE, linewidth=2)
+ax.tick_params(which="minor", length=0)
+ax.xaxis.tick_top()
+
+cbar = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.03, format=thousands)
+cbar.outline.set_visible(False)
+cbar.ax.tick_params(colors=INK2, length=0)
+cbar.set_label("Disposal records", color=INK2)
+
+ax.set_title("Recorded disposals by month and year", pad=46)
+ax.text(0, 1.075, "Telangana High Court · darker = more decision/order records", transform=ax.transAxes, color=INK2, fontsize=9.5)
+add_source(fig)
+
+fig.savefig(FIGURES / "01_monthly_heatmap.png")
+plt.show()
+print("Saved -> figures/01_monthly_heatmap.png")
+
+--- SAVED OUTPUT ---
+<Figure size 750x700 with 2 Axes>
+
+--- SAVED OUTPUT ---
+Saved -> figures/01_monthly_heatmap.png
+
+
+
+======================================================================
+CELL 38 | MARKDOWN
+======================================================================
+### 4d. Outcome mix by decision year
+
+With 39 categories, no chart can give each one a distinguishable colour. For **this chart only**, we show the **7 largest categories** and draw the other 32 as one grey **"All other categories (32)"** segment. That's a display choice; the 39 original categories stay unchanged in the data and in every results table.
+
+Each bar adds up to 100% of that year's records, so we compare the **mix**, not the volume. The 7 categories are coloured in the same order every year, from largest to smallest overall.
+
+
+======================================================================
+CELL 39 | CODE
+======================================================================
+TOP_K = 7
+top_cats = cat_order[:TOP_K]
+n_other = len(cat_order) - TOP_K
+other_label = f"All other categories ({n_other})"
+
+mix = xtab_pct.loc[top_cats].T
+mix[other_label] = 100 - mix.sum(axis=1)
+print("Shares used in the chart (% of each year's records):")
+print(mix.round(2).to_string())
+
+colors = SERIES[:TOP_K] + [OTHER_GREY]
+years = mix.index.astype(str)
+
+fig, ax = plt.subplots(figsize=(11, 5.6))
+left = np.zeros(len(mix))
+for col, color in zip(mix.columns, colors):
+    vals = mix[col].values
+    ax.barh(years, vals, left=left, color=color, edgecolor=SURFACE, linewidth=2, height=0.62, label=col, zorder=2)
+    for k, (v, l0) in enumerate(zip(vals, left)):
+        if v >= 6:
+            txt_color = INK if color in (SERIES[3], OTHER_GREY) else "#ffffff"
+            ax.text(l0 + v / 2, k, f"{v:.1f}%", ha="center", va="center", fontsize=8.5, color=txt_color, zorder=3)
+    left += vals
+
+ax.invert_yaxis()
+ax.set_xlim(0, 100)
+ax.xaxis.set_major_formatter(mticker.PercentFormatter(decimals=0))
+ax.grid(axis="x", color=GRID)
+ax.grid(axis="y", visible=False)
+ax.spines["bottom"].set_visible(False)
+ax.tick_params(length=0)
+ax.set_xlabel("Share of that year's disposal records")
+ax.set_title("Disposal-outcome mix by decision year", pad=24)
+add_subtitle(ax, "Telangana High Court · 7 largest categories shown; the other 32 original categories are combined in grey for display only")
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=4, fontsize=8.5, handlelength=1.2, columnspacing=1.4)
+add_source(fig, "Labels shown for segments of at least 6%.", y=-0.1)
+
+fig.savefig(FIGURES / "01_outcome_mix_by_year.png")
+plt.show()
+print("Saved -> figures/01_outcome_mix_by_year.png")
+
+--- SAVED OUTPUT ---
+Shares used in the chart (% of each year's records):
+disposal_nature  DISPOSED OF NO COSTS  ALLOWED NO COSTS  DISMISSED  DISMISSED AS INFRUCTUOUS  WITHDRAWN  CLOSED NO COSTS  DISMISSED AS NON PROSECUTION  All other categories (32)
+decision_year                                                                                                                                                                    
+2021                            39.31             13.29       7.72                     11.16      10.09             8.14                          1.52                       8.77
+2022                            48.99             12.28       9.53                      8.96       6.74             3.52                          2.17                       7.80
+2023                            38.60             11.21      12.83                     10.73       6.97             8.74                          3.35                       7.56
+2024                            41.81             13.10      11.39                      8.28       7.34             7.11                          3.61                       7.36
+2025                            45.89             14.26      10.36                      8.66       7.31             5.57                          2.54                       5.42
+
+
+--- SAVED OUTPUT ---
+<Figure size 1100x560 with 1 Axes>
+
+--- SAVED OUTPUT ---
+Saved -> figures/01_outcome_mix_by_year.png
+
+
+
+======================================================================
+CELL 40 | MARKDOWN
+======================================================================
+**Interpretation (Step 4):** The charts confirm the descriptive findings. A peak in 2022–2023, a dip in mid-2024 and a recovery in 2025 show in both the annual bars and the 12-month rolling average. The heatmap shows the May low recurring every year. In the outcome mix, DISPOSED OF NO COSTS is the largest share in every year (38.6–49.0%).
+
+
+======================================================================
+CELL 41 | MARKDOWN
+======================================================================
+## Step 5: Mann–Kendall trend test (Hypothesis 1)
+
+**H0:** There is no monotonic trend in monthly recorded disposal volume, 2021–2025.  
+**H1:** There is a monotonic increasing or decreasing trend.
+
+**What Mann–Kendall does:** it compares every pair of months (earlier vs later) and counts how often the later month is higher (+1) or lower (−1). The total, **S**, is large and positive for a rising series and large and negative for a falling one. It uses only *ranks*, so it isn't thrown off by extreme months like March 2022 and doesn't assume normally distributed data.
+
+**Its key assumption:** observations are **independent**. Two things in this data can break that:
+
+1. **Seasonality:** if May is always low, months aren't interchangeable.
+2. **Autocorrelation:** if one month's count is linked to the previous month's, the test sees too much "agreement" and finds trends too easily.
+
+So we check both first (5a, 5b), then pick the right test variant (5c).
+
+**Decision rule (fixed before seeing the test results):**
+- If seasonality is significant, the **primary test is the seasonal Mann–Kendall**. It only compares the *same* calendar month across years (May 2021 vs May 2024, and so on).
+- Autocorrelation-robust tests on the **deseasonalised** series (each month minus its 5-year month average) are **robustness checks**.
+- The ordinary Mann–Kendall on the raw series is shown **for reference only**.
+- We reject H0 only if the primary test gives p < 0.05, and we report any disagreement between tests.
+
+### 5a. Seasonality check
+
+- **Kruskal–Wallis:** do the 12 calendar months have different count distributions? (5 values per month.) Effect size: **η²_H** (0.01 small, 0.06 medium, 0.14 large).
+- **Friedman:** the same question, but **each year is treated as a block**. This removes year-to-year level differences (e.g. 2022 being high overall) and only compares months *within* each year. Effect size: **Kendall's W** (0 = no consistent month pattern, 1 = identical month ranking every year).
+
+
+======================================================================
+CELL 42 | CODE
+======================================================================
+from scipy import stats
+
+months = range(1, 13)
+groups = [monthly.loc[monthly["decision_month"] == mth, "disposal_records"].values for mth in months]
+
+# Kruskal-Wallis across calendar months
+kw_H, kw_p = stats.kruskal(*groups)
+n_obs, k_groups = len(monthly), 12
+eta2_H = (kw_H - k_groups + 1) / (n_obs - k_groups)
+
+# Friedman: blocks = years, treatments = months
+wide_my = monthly.pivot(index="decision_month", columns="decision_year", values="disposal_records")
+fr_chi2, fr_p = stats.friedmanchisquare(*[wide_my.loc[mth].values for mth in months])
+n_blocks = wide_my.shape[1]
+kendall_W = fr_chi2 / (n_blocks * (k_groups - 1))
+
+print(f"Kruskal-Wallis: H = {kw_H:.3f}, df = {k_groups - 1}, p = {kw_p:.4g}, eta2_H = {eta2_H:.3f}")
+print(f"Friedman      : chi2 = {fr_chi2:.3f}, df = {k_groups - 1}, p = {fr_p:.4g}, Kendall's W = {kendall_W:.3f}")
+
+# Average rank of each month within its year (1 = lowest month of that year)
+within_year_rank = wide_my.rank(axis=0)
+month_summary = pd.DataFrame({
+    "median_records": wide_my.median(axis=1),
+    "mean_within_year_rank": within_year_rank.mean(axis=1).round(2),
+})
+month_summary.index = month_names
+print("\nBy calendar month (rank 1 = that year's lowest month, 12 = highest):")
+print(month_summary.to_string())
+
+seasonality_results = pd.DataFrame([
+    {"test": "Kruskal-Wallis (calendar month)", "statistic": kw_H, "df": k_groups - 1, "p_value": kw_p,
+     "effect_size_name": "eta2_H", "effect_size": eta2_H, "n": n_obs},
+    {"test": "Friedman (month within year blocks)", "statistic": fr_chi2, "df": k_groups - 1, "p_value": fr_p,
+     "effect_size_name": "Kendall's W", "effect_size": kendall_W, "n": n_obs},
+])
+seasonal = fr_p < 0.05
+print("\nSeasonality significant (Friedman p < 0.05):", seasonal)
+
+--- SAVED OUTPUT ---
+Kruskal-Wallis: H = 19.582, df = 11, p = 0.05142, eta2_H = 0.179
+Friedman      : chi2 = 25.677, df = 11, p = 0.007247, Kendall's W = 0.467
+
+By calendar month (rank 1 = that year's lowest month, 12 = highest):
+     median_records  mean_within_year_rank
+Jan          4515.0                    5.8
+Feb          5705.0                    9.0
+Mar          5241.0                    9.2
+Apr          5500.0                    7.8
+May           394.0                    1.0
+Jun          3440.0                    4.4
+Jul          3955.0                    5.2
+Aug          4144.0                    6.0
+Sep          5390.0                    8.2
+Oct          4176.0                    4.6
+Nov          5131.0                    7.8
+Dec          5333.0                    9.0
+
+Seasonality significant (Friedman p < 0.05): True
+
+
+
+======================================================================
+CELL 43 | MARKDOWN
+======================================================================
+### 5b. Autocorrelation check
+
+**Autocorrelation** at lag *k* is the correlation between each month and the month *k* steps earlier. We look at:
+
+- **ACF** (autocorrelation function): correlation at lags 1–24 months.
+- **PACF** (partial ACF): correlation at lag *k* after removing the effect of the shorter lags in between.
+- **Ljung–Box test:** H0 = no autocorrelation up to lag *k*. A small p-value means autocorrelation is present.
+
+We do this twice: on the **raw** series and on the **deseasonalised** series (each month minus its own 5-year average, which removes the repeating May dip). The shaded band is the approximate 95% limit (±1.96/√n). Bars outside it are larger than chance alone would usually produce.
+
+
+======================================================================
+CELL 44 | CODE
+======================================================================
+from statsmodels.tsa.stattools import acf, pacf
+from statsmodels.stats.diagnostic import acorr_ljungbox
+
+y_raw = monthly["disposal_records"].astype(float).to_numpy()
+month_mean = monthly.groupby("decision_month")["disposal_records"].transform("mean")
+y_deseason = (monthly["disposal_records"] - month_mean).astype(float).to_numpy()
+
+LAGS = 24
+band = 1.96 / np.sqrt(len(y_raw))
+
+lb_rows = []
+for name, series in [("raw", y_raw), ("deseasonalised", y_deseason)]:
+    lb = acorr_ljungbox(series, lags=[1, 6, 12], return_df=True)
+    for lag, row in lb.iterrows():
+        lb_rows.append({"series": name, "lag": lag, "Q": row["lb_stat"], "p_value": row["lb_pvalue"]})
+    r = acf(series, nlags=12, fft=False)
+    print(f"{name:>15}: ACF lag1 = {r[1]:+.3f}, lag12 = {r[12]:+.3f}")
+ljung_box = pd.DataFrame(lb_rows)
+print("\nLjung-Box tests:")
+print(ljung_box.round(4).to_string(index=False))
+
+# ACF / PACF figure
+fig, axes = plt.subplots(2, 2, figsize=(11, 6.5), sharey=True)
+for row, (name, series) in enumerate([("Raw monthly series", y_raw), ("Deseasonalised series", y_deseason)]):
+    for col, (fname, fvals) in enumerate([("ACF", acf(series, nlags=LAGS, fft=False)),
+                                          ("PACF", pacf(series, nlags=LAGS, method="ywm"))]):
+        ax = axes[row, col]
+        lags = np.arange(1, LAGS + 1)
+        vals = fvals[1:]
+        ax.axhspan(-band, band, color=BLUE_RAMP[0], zorder=1)
+        ax.axhline(0, color=AXIS, linewidth=0.8, zorder=2)
+        ax.vlines(lags, 0, vals, color=SERIES[0], linewidth=2, zorder=3)
+        outside = np.abs(vals) > band
+        ax.scatter(lags, vals, s=28, color=np.where(outside, SERIES[1], SERIES[0]), edgecolor=SURFACE, linewidth=1.5, zorder=4)
+        ax.set_title(f"{fname} · {name}", fontsize=11, pad=8)
+        ax.set_xticks([1, 6, 12, 18, 24])
+        ax.set_ylim(-1, 1)
+        ax.grid(axis="y", visible=False)
+        ax.tick_params(length=0)
+        if row == 1:
+            ax.set_xlabel("Lag (months)")
+fig.suptitle("Autocorrelation of monthly disposal records", x=0.01, ha="left", fontsize=13, fontweight="semibold", color=INK)
+fig.text(0.01, 0.935, "Shaded band = approximate 95% limits (±1.96/√60). Orange dots fall outside the band.", color=INK2, fontsize=9.5)
+fig.tight_layout(rect=(0, 0, 1, 0.92))
+add_source(fig, "Deseasonalised = each month minus its 2021–2025 average for that calendar month.")
+fig.savefig(FIGURES / "01_acf_pacf.png")
+plt.show()
+print("Saved -> figures/01_acf_pacf.png")
+
+--- SAVED OUTPUT ---
+            raw: ACF lag1 = +0.369, lag12 = +0.289
+ deseasonalised: ACF lag1 = +0.590, lag12 = -0.153
+
+Ljung-Box tests:
+        series  lag       Q  p_value
+           raw    1  8.6039   0.0034
+           raw    6 14.0739   0.0288
+           raw   12 22.4299   0.0330
+deseasonalised    1 21.9418   0.0000
+deseasonalised    6 45.6372   0.0000
+deseasonalised   12 48.5884   0.0000
+
+
+--- SAVED OUTPUT ---
+<Figure size 1100x650 with 4 Axes>
+
+--- SAVED OUTPUT ---
+Saved -> figures/01_acf_pacf.png
+
+
+
+======================================================================
+CELL 45 | MARKDOWN
+======================================================================
+### 5c. Mann–Kendall tests and Sen's slope
+
+**Sen's slope** is the *median* of the slopes between all pairs of points, so it's a robust estimate of how much the series changes per unit of time. Its 95% confidence interval uses the standard rank-based method (Gilbert, 1987).
+
+| Test | Series | Handles | Sen's slope units |
+|---|---|---|---|
+| Original MK | raw | neither seasonality nor autocorrelation (**reference only**) | records/month, per month |
+| **Seasonal MK (primary)** | raw, by calendar month | seasonality | records/month, **per year** |
+| Correlated seasonal MK (Hirsch–Slack) | raw, by calendar month | seasonality and correlation between months | records/month, per year |
+| Hamed–Rao modified MK | deseasonalised | autocorrelation (variance correction) | records/month, per month |
+| Yue–Wang modified MK | deseasonalised | autocorrelation (effective sample size) | records/month, per month |
+| Trend-free pre-whitening MK | deseasonalised | lag-1 autocorrelation | records/month, per month |
+
+**Kendall's tau** (−1 to +1) is the effect size: the proportion of concordant minus discordant pairs. Values near 0 mean no consistent direction.
+
+We also recompute the seasonal Sen's slope by hand, to confirm its units are *per year*.
+
+
+======================================================================
+CELL 46 | CODE
+======================================================================
+import pymannkendall as mk
+from itertools import combinations
+
+def pairwise_slopes(y):
+    """All (y_j - y_i)/(j - i) for i < j."""
+    return np.array([(y[j] - y[i]) / (j - i) for i, j in combinations(range(len(y)), 2)])
+
+def seasonal_pairwise_slopes(y, period=12):
+    """Slopes between the same calendar month in different years (units: per year)."""
+    Y = y.reshape(-1, period)
+    return np.concatenate([pairwise_slopes(Y[:, s]) for s in range(period)])
+
+def sen_ci(slopes, var_s, alpha=0.05):
+    """Rank-based CI for Sen's slope (Gilbert 1987)."""
+    s = np.sort(slopes)
+    N = len(s)
+    C = stats.norm.ppf(1 - alpha / 2) * np.sqrt(var_s)
+    lower_idx = int(np.floor((N - C) / 2)) - 1
+    upper_idx = int(np.ceil((N + C) / 2))
+    return s[max(lower_idx, 0)], s[min(upper_idx, N - 1)]
+
+runs = [
+    ("Original MK (reference only)", "raw", mk.original_test(y_raw), "per month", pairwise_slopes(y_raw)),
+    ("Seasonal MK (PRIMARY)", "raw", mk.seasonal_test(y_raw, period=12), "per year", seasonal_pairwise_slopes(y_raw)),
+    ("Correlated seasonal MK (Hirsch-Slack)", "raw", mk.correlated_seasonal_test(y_raw, period=12), "per year", seasonal_pairwise_slopes(y_raw)),
+    ("Hamed-Rao modified MK", "deseasonalised", mk.hamed_rao_modification_test(y_deseason), "per month", pairwise_slopes(y_deseason)),
+    ("Yue-Wang modified MK", "deseasonalised", mk.yue_wang_modification_test(y_deseason), "per month", pairwise_slopes(y_deseason)),
+    ("Trend-free pre-whitening MK", "deseasonalised", mk.trend_free_pre_whitening_modification_test(y_deseason), "per month", None),
+]
+
+rows = []
+for name, series, res, unit, slopes in runs:
+    ci_lo, ci_hi = sen_ci(slopes, res.var_s) if slopes is not None else (np.nan, np.nan)
+    rows.append({
+        "test": name, "series": series, "trend": res.trend, "reject_H0_at_0.05": bool(res.h),
+        "p_value": res.p, "z": res.z, "kendall_tau": res.Tau, "S": res.s, "var_S": res.var_s,
+        "sen_slope": res.slope, "sen_CI95_low": ci_lo, "sen_CI95_high": ci_hi,
+        "slope_units": f"disposal records/month, {unit}",
+    })
+mk_results = pd.DataFrame(rows)
+
+show = mk_results[["test", "trend", "p_value", "z", "kendall_tau", "S", "sen_slope", "sen_CI95_low", "sen_CI95_high", "slope_units"]]
+print(show.round(4).to_string(index=False))
+
+# Unit check for the seasonal Sen's slope
+manual = np.median(seasonal_pairwise_slopes(y_raw))
+print(f"\nSeasonal Sen's slope: pymannkendall = {runs[1][2].slope:.3f}, manual same-month median = {manual:.3f}  -> units confirmed as per year")
+primary = mk_results.iloc[1]
+mean_month = y_raw.mean()
+print(f"Primary slope as % of the average month ({mean_month:,.0f} records): {primary['sen_slope'] / mean_month * 100:+.2f}% per year")
+
+mk_results.to_csv(RESULTS / "01_mann_kendall_results.csv", index=False)
+assumption_checks = pd.concat([
+    seasonality_results.assign(check="seasonality"),
+    ljung_box.rename(columns={"Q": "statistic", "lag": "df"}).assign(
+        test=lambda d: "Ljung-Box (" + d["series"] + ", lag " + d["df"].astype(str) + ")", check="autocorrelation"
+    ).drop(columns="series"),
+], ignore_index=True)[["check", "test", "statistic", "df", "p_value", "effect_size_name", "effect_size", "n"]]
+assumption_checks.to_csv(RESULTS / "01_trend_assumption_checks.csv", index=False)
+print("\nSaved -> results/01_mann_kendall_results.csv")
+print("Saved -> results/01_trend_assumption_checks.csv")
+
+--- SAVED OUTPUT ---
+                                 test    trend  p_value       z  kendall_tau     S  sen_slope  sen_CI95_low  sen_CI95_high                       slope_units
+         Original MK (reference only) no trend   0.7790 -0.2806      -0.0254 -45.0    -5.0312      -39.3529        26.3571 disposal records/month, per month
+                Seasonal MK (PRIMARY) no trend   1.0000  0.0000       0.0083   1.0     4.8750     -468.0000       364.0000  disposal records/month, per year
+Correlated seasonal MK (Hirsch-Slack) no trend   0.9778  0.0278       0.0083   1.0     4.8750    -1148.0000      1210.5000  disposal records/month, per year
+                Hamed-Rao modified MK no trend   0.9032 -0.1216      -0.0220 -39.0    -2.7141      -57.7714        50.7000 disposal records/month, per month
+                 Yue-Wang modified MK no trend   0.8076 -0.2435      -0.0220 -39.0    -2.7141      -28.5667        22.8640 disposal records/month, per month
+          Trend-free pre-whitening MK no trend   0.6378 -0.4708      -0.0427 -73.0    -2.7141           NaN            NaN disposal records/month, per month
+
+Seasonal Sen's slope: pymannkendall = 4.875, manual same-month median = 4.875  -> units confirmed as per year
+Primary slope as % of the average month (4,465 records): +0.11% per year
+
+Saved -> results/01_mann_kendall_results.csv
+Saved -> results/01_trend_assumption_checks.csv
+
+
+
+======================================================================
+CELL 47 | MARKDOWN
+======================================================================
+**Interpretation (Step 5, Hypothesis 1):**
+
+*Assumption checks.*
+- **Seasonality is present.** Months ranked consistently within years: Friedman χ²(11) = 25.68, p = 0.007, Kendall's W = 0.47 (moderate agreement). May ranked lowest in **every** year (mean rank 1.0). The Kruskal–Wallis test, which ignores year-level differences, was borderline: H(11) = 19.58, p = 0.051, η²_H = 0.18.
+- **Autocorrelation is present.** In the raw series, ACF lag-1 = +0.37 (Ljung–Box Q(1) = 8.60, p = 0.003) and lag-12 = +0.29. After deseasonalising, lag-1 autocorrelation is stronger (+0.59; Q(12) = 48.6, p < 0.001). Busy and quiet periods last several months.
+
+Both findings break the plain Mann–Kendall assumption of independence. As decided in advance, the **seasonal Mann–Kendall** is the primary test, and the autocorrelation-corrected tests are robustness checks.
+
+*Result.* **We do not reject H0.** The primary seasonal Mann–Kendall gives S = 1, τ = 0.008, z = 0.00, p = 1.00. Sen's slope is +4.9 records/month per year (95% CI −468 to +364), about +0.1% of an average month per year, with an interval that spans zero widely. All five other variants agree (p = 0.64–0.98; τ between −0.04 and +0.01).
+
+There is **no evidence of a monotonic increasing or decreasing trend** in monthly recorded disposal volume from 2021 to 2025. The series rises and falls (a 2022–23 high, a 2024 low) rather than trending. Because the test has only 5 years per calendar month, it can detect only fairly large steady trends. "No trend detected" is not proof that volume was constant.
+
+
+======================================================================
+CELL 48 | MARKDOWN
+======================================================================
+## Step 6: Year × disposal-outcome chi-square test (Hypothesis 2)
+
+**H0:** Decision year and recorded disposal outcome are independent (the outcome mix is the same every year).  
+**H1:** They are associated (the outcome mix differs between years).
+
+The **chi-square test of independence** compares the observed count in each (outcome × year) cell with the **expected** count if H0 were true: expected = row total × column total ÷ grand total.
+
+**Assumptions:**
+1. **Independent observations.** Each record should count once. The 24 repeated CNRs break this slightly, so we run a sensitivity check that keeps only one record per CNR.
+2. **Expected counts large enough:** the usual rule is every expected count ≥ 1 and at least 80% of cells ≥ 5.
+
+**Pooling rule (stated before testing):** a category is kept as-is if its expected count is ≥ 5 in **every** year. Categories failing this are pooled into one row, **"OTHER (pooled rare categories)"**, for the test only. The 39 original categories stay unchanged in the data and in every descriptive table. As a further check that doesn't need pooling, we run a **permutation test on the full 39 × 5 table**.
+
+First, check the assumption on the unpooled table.
+
+
+======================================================================
+CELL 49 | CODE
+======================================================================
+from scipy.stats import chi2_contingency
+
+N_total = xtab.values.sum()
+expected_full = np.outer(xtab.sum(axis=1), xtab.sum(axis=0)) / N_total
+print(f"Unpooled table: {xtab.shape[0]} outcomes x {xtab.shape[1]} years = {xtab.size} cells")
+print(f"  expected < 1 : {(expected_full < 1).sum()} cells")
+print(f"  expected < 5 : {(expected_full < 5).sum()} cells ({(expected_full < 5).mean() * 100:.1f}%)")
+print("  -> assumption NOT met; apply the pooling rule" if (expected_full < 5).mean() > 0.2 or (expected_full < 1).any() else "  -> assumption met")
+
+# Pooling rule: keep categories whose expected count is >= 5 in every year
+min_expected = pd.Series(expected_full.min(axis=1), index=xtab.index)
+keep = min_expected[min_expected >= 5].index.tolist()
+pooled = min_expected[min_expected < 5].index.tolist()
+OTHER = "OTHER (pooled rare categories)"
+
+xtab_test = xtab.loc[keep].copy()
+xtab_test.loc[OTHER] = xtab.loc[pooled].sum()
+print(f"\nKept {len(keep)} original categories; pooled {len(pooled)} rare categories ({int(xtab.loc[pooled].values.sum())} records):")
+print("  " + "; ".join(pooled))
+
+pooling_map = pd.DataFrame({"disposal_nature": xtab.index,
+                            "total_records": xtab.sum(axis=1).values,
+                            "min_expected_count": min_expected.values.round(2),
+                            "test_category": [c if c in keep else OTHER for c in xtab.index]})
+pooling_map.to_csv(RESULTS / "01_chisquare_pooling_map.csv", index=False)
+print("\nSaved -> results/01_chisquare_pooling_map.csv")
+
+--- SAVED OUTPUT ---
+Unpooled table: 39 outcomes x 5 years = 195 cells
+  expected < 1 : 54 cells
+  expected < 5 : 80 cells (41.0%)
+  -> assumption NOT met; apply the pooling rule
+
+Kept 22 original categories; pooled 17 rare categories (138 records):
+  SETTLED; CLOSED WITH COSTS; DISMISSED SETTLED OUT OF COURT; CLOSED AS NOT PRESSED; REMANDED; PARTLY ALLOWED WITH COSTS; DISMISSED AS REMANDED; PARTLY WITHDRAWN; DROPPED; COMPOUNDED; ANSWERED; RETURN TO COUNSEL; TRANSFERED TO LOK ADALAT; OFFICE OBJECTIONS UPHELD; TRANSFERED TO CAT,HYDERABAD; Transferred to NCLT, Hyderabad; REDUNDANT
+
+Saved -> results/01_chisquare_pooling_map.csv
+
+
+
+======================================================================
+CELL 50 | MARKDOWN
+======================================================================
+### 6a. Chi-square test on the pooled table, with Cramér's V
+
+- **χ² statistic and degrees of freedom:** df = (rows − 1) × (columns − 1).
+- **p-value:** with ~268,000 records, even tiny differences give very small p-values. The p-value says the association is *real*, not that it's *large*.
+- **Cramér's V** measures *how strong* the association is, from 0 (none) to 1 (perfect). Here min(rows, cols) − 1 = 4, and the usual guide for that is small ≈ 0.05, medium ≈ 0.15, large ≈ 0.25. We also report the **bias-corrected** V (Bergsma, 2013).
+
+
+======================================================================
+CELL 51 | CODE
+======================================================================
+def cramers_v(table):
+    chi2, p, dof, exp = chi2_contingency(table, correction=False)
+    n = table.values.sum()
+    r, c = table.shape
+    v = np.sqrt(chi2 / (n * (min(r, c) - 1)))
+    # Bergsma (2013) bias correction
+    phi2 = chi2 / n
+    phi2c = max(0, phi2 - (r - 1) * (c - 1) / (n - 1))
+    rc, cc = r - (r - 1) ** 2 / (n - 1), c - (c - 1) ** 2 / (n - 1)
+    v_bc = np.sqrt(phi2c / (min(rc, cc) - 1))
+    return chi2, p, dof, exp, v, v_bc
+
+chi2_val, p_val, dof, expected, V, V_bc = cramers_v(xtab_test)
+
+print(f"Pooled table: {xtab_test.shape[0]} x {xtab_test.shape[1]}, N = {xtab_test.values.sum():,}")
+print(f"  expected min = {expected.min():.2f}; cells with expected < 5 = {(expected < 5).sum()} -> assumption met")
+print(f"\nChi-square = {chi2_val:,.2f}, df = {dof}, p = {p_val:.3g}")
+print(f"Cramer's V = {V:.4f} (bias-corrected {V_bc:.4f})")
+
+--- SAVED OUTPUT ---
+Pooled table: 23 x 5, N = 267,905
+  expected min = 14.24; cells with expected < 5 = 0 -> assumption met
+
+Chi-square = 9,979.87, df = 88, p = 0
+Cramer's V = 0.0965 (bias-corrected 0.0961)
+
+
+
+======================================================================
+CELL 52 | MARKDOWN
+======================================================================
+### 6b. Adjusted (standardised) residuals: *which* cells drive the association
+
+For each cell:
+
+$$r_{ij} = \frac{O_{ij} - E_{ij}}{\sqrt{E_{ij}\,(1 - \text{row}_i/N)\,(1 - \text{col}_j/N)}}$$
+
+Under H0, each residual is roughly standard normal. **Positive** means more records than expected for that year; **negative** means fewer. With 115 cells, some would pass ±1.96 by chance, so we use a **Bonferroni-adjusted** cutoff (α = 0.05 / 115 cells, two-sided) to flag cells.
+
+The chart uses a blue–red diverging scale with a grey midpoint (no difference), limited to the 12 largest categories plus OTHER so it stays readable. The full residual table is saved as CSV.
+
+
+======================================================================
+CELL 53 | CODE
+======================================================================
+row_tot = xtab_test.sum(axis=1).values[:, None]
+col_tot = xtab_test.sum(axis=0).values[None, :]
+N = xtab_test.values.sum()
+adj_resid = (xtab_test.values - expected) / np.sqrt(expected * (1 - row_tot / N) * (1 - col_tot / N))
+adj_resid = pd.DataFrame(adj_resid, index=xtab_test.index, columns=xtab_test.columns)
+
+z_crit = stats.norm.ppf(1 - 0.05 / (2 * adj_resid.size))
+print(f"Bonferroni critical |z| = {z_crit:.2f} ({adj_resid.size} cells)")
+print(f"Cells beyond the cutoff: {(adj_resid.abs() > z_crit).values.sum()} of {adj_resid.size}")
+
+long = adj_resid.stack().rename("adjusted_residual").reset_index()
+long.columns = ["test_category", "decision_year", "adjusted_residual"]
+long["observed"] = xtab_test.stack().values
+long["expected"] = expected.ravel()
+long["significant_bonferroni"] = long["adjusted_residual"].abs() > z_crit
+print("\nTen largest positive residuals (more than expected):")
+print(long.nlargest(10, "adjusted_residual").round(2).to_string(index=False))
+print("\nTen largest negative residuals (fewer than expected):")
+print(long.nsmallest(10, "adjusted_residual").round(2).to_string(index=False))
+
+adj_resid.round(3).to_csv(RESULTS / "01_chisquare_adjusted_residuals.csv")
+print("\nSaved -> results/01_chisquare_adjusted_residuals.csv")
+
+# Diverging heatmap (12 largest categories + OTHER)
+show_rows = keep[:12] + [OTHER]
+R = adj_resid.loc[show_rows]
+lim = np.ceil(np.abs(R.values).max() / 10) * 10
+div_cmap = LinearSegmentedColormap.from_list("div", ["#184f95", "#3987e5", "#9ec5f4", "#f0efec", "#f2a3a2", "#e34948", "#a32a29"])
+fig, ax = plt.subplots(figsize=(9, 7.5))
+im = ax.imshow(R.values, cmap=div_cmap, vmin=-lim, vmax=lim, aspect="auto")
+for i in range(R.shape[0]):
+    for j in range(R.shape[1]):
+        v = R.values[i, j]
+        star = "*" if abs(v) > z_crit else ""
+        ax.text(j, i, f"{v:+.1f}{star}", ha="center", va="center", fontsize=8.5, color="#ffffff" if abs(v) > lim * 0.55 else INK)
+ax.set_xticks(range(R.shape[1]), R.columns.astype(str))
+ax.set_yticks(range(R.shape[0]), R.index)
+ax.xaxis.tick_top()
+ax.tick_params(length=0)
+ax.grid(False)
+for s in ax.spines.values():
+    s.set_visible(False)
+ax.set_xticks(np.arange(-0.5, R.shape[1]), minor=True)
+ax.set_yticks(np.arange(-0.5, R.shape[0]), minor=True)
+ax.grid(which="minor", color=SURFACE, linewidth=2)
+ax.tick_params(which="minor", length=0)
+cbar = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.03)
+cbar.outline.set_visible(False)
+cbar.ax.tick_params(colors=INK2, length=0)
+cbar.set_label("Adjusted residual (red = more than expected, blue = fewer)", color=INK2)
+ax.set_title("Year × outcome: adjusted residuals", pad=46)
+ax.text(0, 1.075, f"12 largest categories + pooled OTHER · * = beyond Bonferroni cutoff |z| > {z_crit:.2f}", transform=ax.transAxes, color=INK2, fontsize=9.5)
+add_source(fig, f"Full {adj_resid.shape[0]}-row table in results/01_chisquare_adjusted_residuals.csv.")
+fig.savefig(FIGURES / "01_chisquare_adjusted_residuals.png")
+plt.show()
+print("Saved -> figures/01_chisquare_adjusted_residuals.png")
+
+--- SAVED OUTPUT ---
+Bonferroni critical |z| = 3.52 (115 cells)
+Cells beyond the cutoff: 80 of 115
+
+Ten largest positive residuals (more than expected):
+             test_category  decision_year  adjusted_residual  observed  expected  significant_bonferroni
+      DISPOSED OF NO COSTS           2022              35.70     35073  31020.55                    True
+           CLOSED NO COSTS           2023              28.31      5846   4291.60                    True
+        DISMISSED NO COSTS           2021              25.13      1530    858.01                    True
+                 DISMISSED           2023              22.57      8580   7029.46                    True
+                   ORDERED           2021              22.33       501    205.98                    True
+                 WITHDRAWN           2021              21.36      4010   2975.91                    True
+DISPOSED OF AS NOT PRESSED           2021              20.95       132     28.62                    True
+                COMPROMISE           2024              18.94       265     94.75                    True
+           CLOSED NO COSTS           2021              15.19      3235   2550.17                    True
+     CLOSED AS INFRUCTUOUS           2024              13.93       101     30.23                    True
+
+Ten largest negative residuals (fewer than expected):
+               test_category  decision_year  adjusted_residual  observed  expected  significant_bonferroni
+             CLOSED NO COSTS           2022             -36.94      2522   4595.67                    True
+        DISPOSED OF NO COSTS           2023             -28.49     25806  28968.08                    True
+          DISMISSED NO COSTS           2025             -27.63       282   1097.03                    True
+     PARTLY ALLOWED NO COSTS           2021             -19.88       269    774.67                    True
+                   DISMISSED           2021             -19.67      3067   4177.07                    True
+        DISPOSED OF NO COSTS           2021             -17.53     15616  17213.51                    True
+DISMISSED AS NON PROSECUTION           2021             -15.21       603   1052.28                    True
+                  COMPROMISE           2022             -13.58        21    174.24                    True
+          DISMISSED NO COSTS           2024             -13.46       484    840.80                    True
+                    REJECTED           2022             -13.10         9    142.97                    True
+
+Saved -> results/01_chisquare_adjusted_residuals.csv
+
+
+--- SAVED OUTPUT ---
+<Figure size 900x750 with 2 Axes>
+
+--- SAVED OUTPUT ---
+Saved -> figures/01_chisquare_adjusted_residuals.png
+
+
+
+======================================================================
+CELL 54 | MARKDOWN
+======================================================================
+### 6c. Sensitivity checks
+
+1. **Permutation test on all 39 original categories (no pooling).** We shuffle the year labels across records 999 times, recompute χ² each time, and see how often a shuffled χ² is as large as the real one. This needs no expected-count rule.
+2. **One record per CNR.** For the 24 repeated CNRs we keep only the earliest decision record, giving 267,881 rows, and rerun the pooled test. If the result barely changes, the repeated CNRs don't affect the conclusion.
+3. **Collapse to the 5 largest categories + OTHER**, a coarser grouping, to check that V doesn't depend on the pooling choice.
+
+
+======================================================================
+CELL 55 | CODE
+======================================================================
+rng = np.random.default_rng(20251231)
+
+# 1. Permutation test on the full 39 x 5 table
+out_codes, out_labels = pd.factorize(df["disposal_nature"])
+yr_codes, yr_labels = pd.factorize(df["decision_year"])
+R_, C_ = len(out_labels), len(yr_labels)
+
+def chi2_from_codes(o, y):
+    tab = np.bincount(o * C_ + y, minlength=R_ * C_).reshape(R_, C_).astype(float)
+    e = np.outer(tab.sum(1), tab.sum(0)) / tab.sum()
+    return ((tab - e) ** 2 / e).sum()
+
+chi2_obs_full = chi2_from_codes(out_codes, yr_codes)
+B = 999
+perm_stats = np.array([chi2_from_codes(out_codes, rng.permutation(yr_codes)) for _ in range(B)])
+p_perm = (1 + (perm_stats >= chi2_obs_full).sum()) / (B + 1)
+V_full = np.sqrt(chi2_obs_full / (len(df) * (min(R_, C_) - 1)))
+print(f"1. Full 39x5 permutation test: chi2 = {chi2_obs_full:,.1f}, max of {B} permuted chi2 = {perm_stats.max():.1f}, p = {p_perm:.4f} (smallest possible = {1/(B+1):.4f}), V = {V_full:.4f}")
+
+# 2. One record per CNR (earliest decision)
+df_unique = df.sort_values(["cnr", "decision_date"]).drop_duplicates("cnr", keep="first")
+mapped = df_unique["disposal_nature"].where(df_unique["disposal_nature"].isin(keep), OTHER)
+xt_u = pd.crosstab(mapped, df_unique["decision_year"])
+chi2_u, p_u, dof_u, _, V_u, _ = cramers_v(xt_u)
+print(f"2. One record per CNR (n = {len(df_unique):,}): chi2 = {chi2_u:,.2f}, df = {dof_u}, p = {p_u:.3g}, V = {V_u:.4f}")
+
+# 3. Coarser grouping: top 5 + OTHER
+top5 = cat_order[:5]
+mapped5 = df["disposal_nature"].where(df["disposal_nature"].isin(top5), "OTHER (34 categories)")
+xt5 = pd.crosstab(mapped5, df["decision_year"])
+chi2_5, p_5, dof_5, _, V_5, _ = cramers_v(xt5)
+print(f"3. Top-5 + OTHER grouping: chi2 = {chi2_5:,.2f}, df = {dof_5}, p = {p_5:.3g}, V = {V_5:.4f}")
+
+chisq_results = pd.DataFrame([
+    {"analysis": f"PRIMARY: pooled table ({len(keep)} categories + OTHER)", "n": int(xtab_test.values.sum()), "rows": xtab_test.shape[0], "chi2": chi2_val, "df": dof, "p_value": p_val,
+     "cramers_v": V, "cramers_v_bias_corrected": V_bc, "min_expected": expected.min(), "cells_expected_lt5": int((expected < 5).sum())},
+    {"analysis": "Sensitivity: full 39 categories, permutation test (999 perms)", "n": len(df), "rows": R_, "chi2": chi2_obs_full, "df": (R_ - 1) * (C_ - 1), "p_value": p_perm,
+     "cramers_v": V_full, "cramers_v_bias_corrected": np.nan, "min_expected": expected_full.min(), "cells_expected_lt5": int((expected_full < 5).sum())},
+    {"analysis": "Sensitivity: one record per CNR (pooled table)", "n": len(df_unique), "rows": xt_u.shape[0], "chi2": chi2_u, "df": dof_u, "p_value": p_u,
+     "cramers_v": V_u, "cramers_v_bias_corrected": np.nan, "min_expected": np.nan, "cells_expected_lt5": np.nan},
+    {"analysis": "Sensitivity: top 5 + OTHER", "n": len(df), "rows": xt5.shape[0], "chi2": chi2_5, "df": dof_5, "p_value": p_5,
+     "cramers_v": V_5, "cramers_v_bias_corrected": np.nan, "min_expected": np.nan, "cells_expected_lt5": np.nan},
+])
+chisq_results.to_csv(RESULTS / "01_chisquare_results.csv", index=False)
+print("\nSaved -> results/01_chisquare_results.csv")
+
+--- SAVED OUTPUT ---
+1. Full 39x5 permutation test: chi2 = 10,133.4, max of 999 permuted chi2 = 208.3, p = 0.0010 (smallest possible = 0.0010), V = 0.0972
+
+
+--- SAVED OUTPUT ---
+2. One record per CNR (n = 267,881): chi2 = 9,979.50, df = 88, p = 0, V = 0.0965
+3. Top-5 + OTHER grouping: chi2 = 4,090.36, df = 20, p = 0, V = 0.0618
+
+Saved -> results/01_chisquare_results.csv
+
+
+
+======================================================================
+CELL 56 | MARKDOWN
+======================================================================
+**Interpretation (Step 6, Hypothesis 2):**
+
+*Assumptions.* On the unpooled 39 × 5 table, 80 of 195 cells (41%) had expected counts below 5 and 54 below 1, so the standard test wasn't valid as-is. Applying the pre-stated rule pooled 17 rare categories (138 records, 0.05% of data) into OTHER. In the resulting 23 × 5 table every expected count is ≥ 14.2.
+
+*Result.* **We reject H0.** χ²(88) = 9,979.87, p < 0.001 (numerically zero). **Cramér's V = 0.097** (bias-corrected 0.096): a **small** association. Decision year is clearly linked to the recorded outcome mix, but most of each year's mix is shared across years.
+
+*Which cells drive it* (adjusted residuals; 80 of 115 cells exceed the Bonferroni cutoff |z| > 3.52):
+- **2022**: many more DISPOSED OF NO COSTS (z = +35.7) and far fewer CLOSED NO COSTS (z = −36.9) than expected.
+- **2023**: the reverse. Fewer DISPOSED OF NO COSTS (−28.5), more CLOSED NO COSTS (+28.3) and DISMISSED (+22.6).
+- **2021**: more DISMISSED NO COSTS (+25.1), ORDERED (+22.3) and WITHDRAWN (+21.4); fewer DISMISSED (−19.7) and PARTLY ALLOWED NO COSTS (−19.9).
+- **DISMISSED NO COSTS** moves from over-represented (2021–22) to strongly under-represented (2025, −27.6).
+
+*Sensitivity.* The full 39-category permutation test gave χ² = 10,133 against a maximum of 208 across 999 shuffles (p = 0.001, the smallest possible with 999 permutations; V = 0.097). Keeping one record per CNR left V unchanged (0.0965). A coarser top-5 + OTHER grouping gave V = 0.062. So the conclusion doesn't depend on the pooling rule or the repeated CNRs.
+
+*Caution.* The paired swings (e.g. DISPOSED OF NO COSTS vs CLOSED NO COSTS in 2022–23) could reflect changes in how outcomes were **labelled or recorded**, not changes in what happened to cases. The data can't separate the two, and nothing here measures efficiency.
+
+
+======================================================================
+CELL 57 | MARKDOWN
+======================================================================
+## Step 7: Bayesian Beta-binomial estimation of outcome proportions
+
+**Idea.** In a given year, each disposal record either has a particular outcome ("success") or not. If *k* of *n* records have it, a **binomial** model says *k* ~ Binomial(*n*, *p*), where *p* is the unknown share.
+
+In Bayesian estimation we:
+1. Start with a **prior** belief about *p*, written as a Beta(α, β) distribution.
+2. Update it with the data. Because Beta and binomial fit together (they are *conjugate*), the **posterior** is simply **Beta(α + k, β + n − k)**.
+3. Report the **posterior mean** and a **95% credible interval**: given the model and data, there is a 95% probability that *p* lies in this interval.
+
+**Priors used:**
+- **Uniform Beta(1, 1):** every share from 0% to 100% equally plausible beforehand.
+- **Jeffreys Beta(0.5, 0.5):** a standard "minimally informative" prior, used as a sensitivity check.
+
+**Selected proportions:** the three most common outcomes (DISPOSED OF NO COSTS, ALLOWED NO COSTS, DISMISSED), estimated separately for each year. We also compute the posterior probability that the 2025 share is higher than the 2021 share.
+
+**Model caveat.** The binomial model treats records within a year as independent with one common probability. Real cases differ (case type, bench, batches decided together), so these intervals are probably **too narrow**. They describe uncertainty about the *recorded* share under a simple model and say nothing about causes.
+
+
+======================================================================
+CELL 58 | CODE
+======================================================================
+from scipy.stats import beta as beta_dist
+
+SELECTED = cat_order[:3]
+PRIORS = {"Uniform Beta(1,1)": (1.0, 1.0), "Jeffreys Beta(0.5,0.5)": (0.5, 0.5)}
+rng7 = np.random.default_rng(7)
+DRAWS = 200_000
+
+rows, draws = [], {}
+for cat in SELECTED:
+    for yr in year_order:
+        n = int(xtab[yr].sum())
+        k = int(xtab.loc[cat, yr])
+        for prior_name, (a0, b0) in PRIORS.items():
+            a, b = a0 + k, b0 + n - k
+            lo, hi = beta_dist.ppf([0.025, 0.975], a, b)
+            rows.append({"outcome": cat, "decision_year": yr, "prior": prior_name, "k": k, "n": n,
+                         "observed_share_%": k / n * 100, "posterior_mean_%": a / (a + b) * 100,
+                         "CrI95_low_%": lo * 100, "CrI95_high_%": hi * 100})
+        draws[(cat, yr)] = rng7.beta(1 + k, 1 + n - k, size=DRAWS)
+bayes = pd.DataFrame(rows)
+
+uni = bayes[bayes["prior"] == "Uniform Beta(1,1)"]
+print("Posterior (uniform prior), % of that year's records:")
+print(uni.drop(columns="prior").round(3).to_string(index=False))
+
+piv = bayes.pivot_table(index=["outcome", "decision_year"], columns="prior", values="posterior_mean_%")
+print(f"\nLargest difference between priors in any posterior mean: {(piv.iloc[:, 0] - piv.iloc[:, 1]).abs().max():.5f} percentage points")
+
+# 2025 vs 2021 comparisons
+comp_rows = []
+for cat in SELECTED:
+    diff = (draws[(cat, 2025)] - draws[(cat, 2021)]) * 100
+    comp_rows.append({"outcome": cat, "posterior_mean_diff_pp": diff.mean(),
+                      "CrI95_low_pp": np.percentile(diff, 2.5), "CrI95_high_pp": np.percentile(diff, 97.5),
+                      "P(share_2025 > share_2021)": (diff > 0).mean()})
+bayes_comp = pd.DataFrame(comp_rows)
+print("\n2025 minus 2021 (percentage points), uniform prior, Monte Carlo draws:")
+print(bayes_comp.round(4).to_string(index=False))
+
+bayes.to_csv(RESULTS / "01_bayesian_beta_binomial.csv", index=False)
+bayes_comp.to_csv(RESULTS / "01_bayesian_2025_vs_2021.csv", index=False)
+print("\nSaved -> results/01_bayesian_beta_binomial.csv")
+print("Saved -> results/01_bayesian_2025_vs_2021.csv")
+
+--- SAVED OUTPUT ---
+Posterior (uniform prior), % of that year's records:
+             outcome  decision_year     k     n  observed_share_%  posterior_mean_%  CrI95_low_%  CrI95_high_%
+DISPOSED OF NO COSTS           2021 15616 39728            39.307            39.308       38.828        39.789
+DISPOSED OF NO COSTS           2022 35073 71594            48.989            48.989       48.623        49.355
+DISPOSED OF NO COSTS           2023 25806 66857            38.599            38.599       38.230        38.968
+DISPOSED OF NO COSTS           2024 16276 38931            41.807            41.808       41.318        42.298
+DISPOSED OF NO COSTS           2025 23308 50795            45.886            45.887       45.453        46.320
+    ALLOWED NO COSTS           2021  5281 39728            13.293            13.295       12.963        13.630
+    ALLOWED NO COSTS           2022  8791 71594            12.279            12.280       12.041        12.521
+    ALLOWED NO COSTS           2023  7496 66857            11.212            11.213       10.975        11.453
+    ALLOWED NO COSTS           2024  5101 38931            13.103            13.105       12.771        13.442
+    ALLOWED NO COSTS           2025  7241 50795            14.255            14.257       13.954        14.562
+           DISMISSED           2021  3067 39728             7.720             7.722        7.462         7.987
+           DISMISSED           2022  6824 71594             9.532             9.533        9.319         9.749
+           DISMISSED           2023  8580 66857            12.833            12.834       12.582        13.089
+           DISMISSED           2024  4434 38931            11.389            11.391       11.078        11.709
+           DISMISSED           2025  5263 50795            10.361            10.363       10.099        10.629
+
+Largest difference between priors in any posterior mean: 0.00106 percentage points
+
+2025 minus 2021 (percentage points), uniform prior, Monte Carlo draws:
+             outcome  posterior_mean_diff_pp  CrI95_low_pp  CrI95_high_pp  P(share_2025 > share_2021)
+DISPOSED OF NO COSTS                  6.5792        5.9322         7.2281                         1.0
+    ALLOWED NO COSTS                  0.9626        0.5130         1.4115                         1.0
+           DISMISSED                  2.6403        2.2683         3.0132                         1.0
+
+Saved -> results/01_bayesian_beta_binomial.csv
+Saved -> results/01_bayesian_2025_vs_2021.csv
+
+
+
+======================================================================
+CELL 59 | MARKDOWN
+======================================================================
+### 7b. Posterior distributions, and when the prior matters
+
+The chart shows each year's posterior for the three outcomes. With tens of thousands of records per year the posteriors are **very narrow**, and the prior has almost no influence.
+
+To show when the prior *does* matter, we also estimate the ALLOWED NO COSTS share from **May 2021 alone** (only 211 records) under three priors. The third is an **informative** prior: Beta centred on the share in the other eleven months of 2021, carrying the weight of 50 pseudo-records. This is a teaching demonstration, not a finding.
+
+
+======================================================================
+CELL 60 | CODE
+======================================================================
+fig, axes = plt.subplots(1, 3, figsize=(12, 4.2))
+for ax, cat in zip(axes, SELECTED):
+    sub = uni[uni["outcome"] == cat]
+    lo_x = (sub["CrI95_low_%"].min() - 0.6) / 100
+    hi_x = (sub["CrI95_high_%"].max() + 0.6) / 100
+    xs = np.linspace(lo_x, hi_x, 800)
+    for color, yr in zip(SERIES, year_order):
+        k, n = int(xtab.loc[cat, yr]), int(xtab[yr].sum())
+        ax.plot(xs * 100, beta_dist.pdf(xs, 1 + k, 1 + n - k), color=color, linewidth=2, label=str(yr))
+    ax.set_title(cat, fontsize=10.5, pad=8)
+    ax.set_xlabel("Share of records (%)")
+    ax.set_yticks([])
+    ax.grid(axis="y", visible=False)
+    ax.grid(axis="x", color=GRID)
+    ax.tick_params(length=0)
+axes[0].set_ylabel("Posterior density")
+axes[-1].legend(title="Year", fontsize=9, title_fontsize=9, loc="upper right")
+fig.suptitle("Posterior distributions of outcome shares by year (uniform prior)", x=0.01, ha="left", fontsize=13, fontweight="semibold", color=INK)
+fig.text(0.01, 0.9, "Beta-binomial model · narrow curves = precise estimates · curves that don't overlap = clearly different shares", color=INK2, fontsize=9.5)
+fig.tight_layout(rect=(0, 0, 1, 0.88))
+add_source(fig, "Model assumes independent records; true uncertainty is likely larger.")
+fig.savefig(FIGURES / "01_bayesian_posteriors.png")
+plt.show()
+print("Saved -> figures/01_bayesian_posteriors.png")
+
+# Small-sample prior-sensitivity demonstration: May 2021
+cat_demo = "ALLOWED NO COSTS"
+may21 = df[(df["decision_year"] == 2021) & (df["decision_month"] == 5)]
+rest21 = df[(df["decision_year"] == 2021) & (df["decision_month"] != 5)]
+k_m, n_m = int((may21["disposal_nature"] == cat_demo).sum()), len(may21)
+p0 = (rest21["disposal_nature"] == cat_demo).mean()
+demo_priors = {"Uniform Beta(1,1)": (1, 1), "Jeffreys Beta(0.5,0.5)": (0.5, 0.5),
+               f"Informative Beta({50*p0:.1f},{50*(1-p0):.1f})": (50 * p0, 50 * (1 - p0))}
+demo_rows = []
+for name, (a0, b0) in demo_priors.items():
+    a, b = a0 + k_m, b0 + n_m - k_m
+    lo, hi = beta_dist.ppf([0.025, 0.975], a, b)
+    demo_rows.append({"prior": name, "posterior_mean_%": a / (a + b) * 100, "CrI95_low_%": lo * 100, "CrI95_high_%": hi * 100, "CrI_width_pp": (hi - lo) * 100})
+print(f"\nDemonstration - '{cat_demo}' in May 2021: k = {k_m} of n = {n_m} ({k_m/n_m*100:.2f}%); rest of 2021 share = {p0*100:.2f}%")
+print(pd.DataFrame(demo_rows).round(3).to_string(index=False))
+
+--- SAVED OUTPUT ---
+<Figure size 1200x420 with 3 Axes>
+
+--- SAVED OUTPUT ---
+Saved -> figures/01_bayesian_posteriors.png
+
+Demonstration - 'ALLOWED NO COSTS' in May 2021: k = 106 of n = 211 (50.24%); rest of 2021 share = 13.10%
+                     prior  posterior_mean_%  CrI95_low_%  CrI95_high_%  CrI_width_pp
+         Uniform Beta(1,1)            50.235       43.540        56.925        13.385
+    Jeffreys Beta(0.5,0.5)            50.236       43.526        56.942        13.416
+Informative Beta(6.5,43.5)            43.122       37.180        49.163        11.984
+
+
+
+======================================================================
+CELL 61 | MARKDOWN
+======================================================================
+**Interpretation (Step 7):** With 38,931–71,594 records per year, the posteriors are very narrow (95% credible intervals about ±0.3–0.5 percentage points), and the choice of prior makes no practical difference (at most 0.001 pp). Comparing 2025 with 2021, the posterior mean differences are:
+
+- DISPOSED OF NO COSTS: **+6.58 pp** (95% CrI 5.93 to 7.23)
+- ALLOWED NO COSTS: **+0.96 pp** (0.51 to 1.41)
+- DISMISSED: **+2.64 pp** (2.27 to 3.01)
+
+In every one of the 200,000 posterior draws, the 2025 share was higher (P > 0.9999).
+
+The **May 2021 demonstration** shows when the prior matters. With only 211 records, ALLOWED NO COSTS was 50.2%, far above the 13.1% in the rest of 2021. The uniform and Jeffreys priors give almost the same answer (≈ 50.2%, CrI ≈ 43.5–56.9%). The informative prior pulls the estimate down to 43.1% (37.2–49.2%). With small samples, the prior choice must be justified. An informative prior is only appropriate if the subgroup is believed to resemble the reference group, and here May clearly differs.
+
+These intervals assume independent records, so real uncertainty is larger.
+
+
+======================================================================
+CELL 62 | MARKDOWN
+======================================================================
+## Step 8: Sampling and bootstrap demonstrations
+
+### 8a. Sampling: simple random vs stratified sampling
+
+We have every record, so we can treat the full dataset as the **population** and test how well small samples recover a known value: the share of DISPOSED OF NO COSTS (43.33%). This is a **demonstration**; the full-data figures above are the real results.
+
+- **Simple random sampling (SRS):** draw *n* = 1,000 records at random.
+- **Stratified sampling:** split records by decision year (the *strata*), then sample from each year in proportion to its size.
+
+We repeat each design 2,000 times and look at the spread of estimates (the empirical **standard error**). Stratification helps most when the strata differ a lot on the measured value. We'll see how much it helps here.
+
+
+======================================================================
+CELL 63 | CODE
+======================================================================
+rng8 = np.random.default_rng(2024)
+TARGET = cat_order[0]
+y_ind = (df["disposal_nature"] == TARGET).to_numpy()
+year_arr = df["decision_year"].to_numpy()
+N_pop = len(y_ind)
+p_true = y_ind.mean()
+n_s, REPS = 1_000, 2_000
+
+strata_idx = {yr: np.flatnonzero(year_arr == yr) for yr in year_order}
+alloc = {yr: int(round(n_s * len(ix) / N_pop)) for yr, ix in strata_idx.items()}
+weights = {yr: len(ix) / N_pop for yr, ix in strata_idx.items()}
+
+srs_est = np.array([y_ind[rng8.choice(N_pop, n_s, replace=False)].mean() for _ in range(REPS)])
+strat_est = np.array([
+    sum(weights[yr] * y_ind[rng8.choice(strata_idx[yr], alloc[yr], replace=False)].mean() for yr in year_order)
+    for _ in range(REPS)
+])
+se_theory = np.sqrt(p_true * (1 - p_true) / n_s * (1 - n_s / N_pop))
+
+sampling_results = pd.DataFrame([
+    {"design": "Simple random sample", "n": n_s, "reps": REPS, "mean_estimate_%": srs_est.mean() * 100, "bias_pp": (srs_est.mean() - p_true) * 100,
+     "empirical_SE_pp": srs_est.std(ddof=1) * 100, "theoretical_SE_pp": se_theory * 100},
+    {"design": "Stratified by year (proportional)", "n": sum(alloc.values()), "reps": REPS, "mean_estimate_%": strat_est.mean() * 100, "bias_pp": (strat_est.mean() - p_true) * 100,
+     "empirical_SE_pp": strat_est.std(ddof=1) * 100, "theoretical_SE_pp": np.nan},
+])
+print(f"Population value ({TARGET}): {p_true*100:.3f}%")
+print("Stratum allocation:", alloc)
+print(sampling_results.round(4).to_string(index=False))
+print(f"\nDesign effect (stratified variance / SRS variance) = {strat_est.var(ddof=1) / srs_est.var(ddof=1):.3f}")
+
+--- SAVED OUTPUT ---
+Population value (DISPOSED OF NO COSTS): 43.328%
+Stratum allocation: {np.int32(2021): 148, np.int32(2022): 267, np.int32(2023): 250, np.int32(2024): 145, np.int32(2025): 190}
+                           design    n  reps  mean_estimate_%  bias_pp  empirical_SE_pp  theoretical_SE_pp
+             Simple random sample 1000  2000          43.3096  -0.0188           1.6493             1.5641
+Stratified by year (proportional) 1000  2000          43.2978  -0.0306           1.5760                NaN
+
+Design effect (stratified variance / SRS variance) = 0.913
+
+
+
+======================================================================
+CELL 64 | MARKDOWN
+======================================================================
+### 8b. Bootstrap confidence intervals
+
+The **bootstrap** estimates uncertainty by resampling the data *with replacement* many times and recomputing the statistic each time. The middle 95% of those values is a **percentile confidence interval**. It needs no formula for the standard error.
+
+**(i) Difference in the DISPOSED OF NO COSTS share, 2025 − 2021.** We resample records within each year (a stratified bootstrap) 2,000 times, then compare with the Wald (normal-formula) interval and the Bayesian credible interval from Step 7.
+
+**(ii) Mean monthly disposal records.** An ordinary bootstrap resamples the 60 months as if they were independent. But Step 5 showed strong **autocorrelation**, so we also use a **moving-block bootstrap**, which resamples blocks of 4 consecutive months (≈ 60^(1/3)) to keep that dependence. If the block interval is wider, the naive interval understated the uncertainty.
+
+
+======================================================================
+CELL 65 | CODE
+======================================================================
+B8 = 2_000
+
+# (i) stratified bootstrap of the 2025-2021 difference
+y21 = y_ind[year_arr == 2021]
+y25 = y_ind[year_arr == 2025]
+boot_diff = np.empty(B8)
+for b in range(B8):
+    boot_diff[b] = rng8.choice(y25, y25.size, replace=True).mean() - rng8.choice(y21, y21.size, replace=True).mean()
+boot_diff *= 100
+d_hat = (y25.mean() - y21.mean()) * 100
+se_wald = np.sqrt(y25.mean() * (1 - y25.mean()) / y25.size + y21.mean() * (1 - y21.mean()) / y21.size) * 100
+b_row = bayes_comp.set_index("outcome").loc[TARGET]
+
+# (ii) iid vs moving-block bootstrap of mean monthly records
+def moving_block_bootstrap_means(x, block, B, rng):
+    n = len(x)
+    n_blocks = int(np.ceil(n / block))
+    starts = rng.integers(0, n - block + 1, size=(B, n_blocks))
+    idx = (starts[:, :, None] + np.arange(block)[None, None, :]).reshape(B, -1)[:, :n]
+    return x[idx].mean(axis=1)
+
+boot_iid = np.array([rng8.choice(y_raw, y_raw.size, replace=True).mean() for _ in range(B8)])
+BLOCK = 4
+boot_block = moving_block_bootstrap_means(y_raw, BLOCK, B8, rng8)
+
+boot_rows = [
+    {"statistic": f"{TARGET} share, 2025 minus 2021 (pp)", "method": "Stratified record bootstrap (percentile)", "estimate": d_hat,
+     "CI95_low": np.percentile(boot_diff, 2.5), "CI95_high": np.percentile(boot_diff, 97.5), "SE": boot_diff.std(ddof=1)},
+    {"statistic": f"{TARGET} share, 2025 minus 2021 (pp)", "method": "Wald normal approximation", "estimate": d_hat,
+     "CI95_low": d_hat - 1.96 * se_wald, "CI95_high": d_hat + 1.96 * se_wald, "SE": se_wald},
+    {"statistic": f"{TARGET} share, 2025 minus 2021 (pp)", "method": "Bayesian credible interval (Step 7)", "estimate": b_row["posterior_mean_diff_pp"],
+     "CI95_low": b_row["CrI95_low_pp"], "CI95_high": b_row["CrI95_high_pp"], "SE": np.nan},
+    {"statistic": "Mean monthly disposal records", "method": "iid bootstrap (ignores autocorrelation)", "estimate": y_raw.mean(),
+     "CI95_low": np.percentile(boot_iid, 2.5), "CI95_high": np.percentile(boot_iid, 97.5), "SE": boot_iid.std(ddof=1)},
+    {"statistic": "Mean monthly disposal records", "method": f"Moving-block bootstrap (block = {BLOCK} months)", "estimate": y_raw.mean(),
+     "CI95_low": np.percentile(boot_block, 2.5), "CI95_high": np.percentile(boot_block, 97.5), "SE": boot_block.std(ddof=1)},
+]
+bootstrap_results = pd.DataFrame(boot_rows)
+bootstrap_results["CI_width"] = bootstrap_results["CI95_high"] - bootstrap_results["CI95_low"]
+print(bootstrap_results.round(3).to_string(index=False))
+print(f"\nBlock / iid SE ratio for the monthly mean: {boot_block.std(ddof=1) / boot_iid.std(ddof=1):.2f}")
+
+pd.concat([sampling_results.assign(part="8a sampling"), bootstrap_results.assign(part="8b bootstrap")], ignore_index=True)\
+  .to_csv(RESULTS / "01_sampling_bootstrap_results.csv", index=False)
+print("\nSaved -> results/01_sampling_bootstrap_results.csv")
+
+# Figure: sampling distributions and bootstrap distributions
+fig, axes = plt.subplots(1, 3, figsize=(13, 4.2))
+ax = axes[0]
+bins = np.linspace(min(srs_est.min(), strat_est.min()), max(srs_est.max(), strat_est.max()), 40) * 100
+ax.hist(srs_est * 100, bins=bins, color=SERIES[0], histtype="step", linewidth=2, label="Simple random")
+ax.hist(strat_est * 100, bins=bins, color=SERIES[1], histtype="step", linewidth=2, label="Stratified by year")
+ax.axvline(p_true * 100, color=INK, linewidth=1.2, linestyle=(0, (4, 2)))
+ax.set_title("8a · Sample estimates (n = 1,000)", fontsize=10.5)
+ax.set_xlabel(f"Estimated share of {TARGET} (%)")
+ax.legend(fontsize=8.5)
+ax = axes[1]
+ax.hist(boot_diff, bins=40, color=SERIES[0], edgecolor=SURFACE)
+for v in np.percentile(boot_diff, [2.5, 97.5]):
+    ax.axvline(v, color=SERIES[1], linewidth=1.5)
+ax.set_title("8b(i) · Bootstrap: 2025 − 2021 share", fontsize=10.5)
+ax.set_xlabel("Difference (percentage points)")
+ax = axes[2]
+bins2 = np.linspace(min(boot_iid.min(), boot_block.min()), max(boot_iid.max(), boot_block.max()), 40)
+ax.hist(boot_iid, bins=bins2, color=SERIES[0], histtype="step", linewidth=2, label="iid bootstrap")
+ax.hist(boot_block, bins=bins2, color=SERIES[1], histtype="step", linewidth=2, label=f"Block bootstrap ({BLOCK} mo)")
+ax.set_title("8b(ii) · Bootstrap: mean monthly records", fontsize=10.5)
+ax.set_xlabel("Mean disposal records per month")
+ax.xaxis.set_major_formatter(thousands)
+ax.legend(fontsize=8.5)
+for ax in axes:
+    ax.set_yticks([])
+    ax.grid(axis="y", visible=False)
+    ax.tick_params(length=0)
+fig.suptitle("Sampling and bootstrap demonstrations", x=0.01, ha="left", fontsize=13, fontweight="semibold", color=INK)
+fig.text(0.01, 0.9, "Left: dashed line = population value · middle: orange lines = 95% percentile interval · outlines compare two methods", color=INK2, fontsize=9.5)
+fig.tight_layout(rect=(0, 0, 1, 0.88))
+add_source(fig, "2,000 repetitions / resamples each.")
+fig.savefig(FIGURES / "01_sampling_bootstrap.png")
+plt.show()
+print("Saved -> figures/01_sampling_bootstrap.png")
+
+--- SAVED OUTPUT ---
+                                       statistic                                    method  estimate  CI95_low  CI95_high      SE  CI_width
+DISPOSED OF NO COSTS share, 2025 minus 2021 (pp)  Stratified record bootstrap (percentile)     6.579     5.934      7.249   0.333     1.315
+DISPOSED OF NO COSTS share, 2025 minus 2021 (pp)                 Wald normal approximation     6.579     5.932      7.226   0.330     1.294
+DISPOSED OF NO COSTS share, 2025 minus 2021 (pp)       Bayesian credible interval (Step 7)     6.579     5.932      7.228     NaN     1.296
+                   Mean monthly disposal records   iid bootstrap (ignores autocorrelation)  4465.083  3947.581   5007.490 271.873  1059.908
+                   Mean monthly disposal records Moving-block bootstrap (block = 4 months)  4465.083  3800.755   5258.114 372.718  1457.359
+
+Block / iid SE ratio for the monthly mean: 1.37
+
+Saved -> results/01_sampling_bootstrap_results.csv
+
+
+--- SAVED OUTPUT ---
+<Figure size 1300x420 with 3 Axes>
+
+--- SAVED OUTPUT ---
+Saved -> figures/01_sampling_bootstrap.png
+
+
+
+======================================================================
+CELL 66 | MARKDOWN
+======================================================================
+**Interpretation (Step 8):**
+
+- **Sampling.** Both designs are essentially unbiased (bias ≈ −0.02 to −0.03 pp around the true 43.33%). The empirical SRS standard error (1.65 pp) is close to the textbook formula (1.56 pp). Stratifying by year reduced the variance only slightly (design effect 0.91, SE 1.58 pp), because the target share differs only moderately between years (38.6–49.0%).
+- **Bootstrap, share difference.** The stratified bootstrap gives 2025 − 2021 = +6.58 pp, 95% CI 5.93 to 7.25. This is almost identical to the Wald interval (5.93 to 7.23) and the Bayesian credible interval (5.93 to 7.23). With large samples, all three methods agree, under the same independence assumption.
+- **Bootstrap, monthly mean.** The mean is 4,465 records/month. The ordinary iid bootstrap gives a 95% CI of 3,948–5,007, but it ignores autocorrelation. The **moving-block bootstrap** gives a wider 3,801–5,258 (SE 1.37× larger). Treating autocorrelated months as independent would **overstate precision**, confirming why Step 5 needed autocorrelation-aware tests.
+
+
+======================================================================
+CELL 67 | MARKDOWN
+======================================================================
+## Step 9: Data warehousing and data streaming concepts
+
+### 9a. Data warehousing: a star schema for disposal records
+
+A **data warehouse** stores data organised for *analysis*, not for day-to-day transactions. The classic design is a **star schema**:
+
+- A central **fact table** holds one row per event at a stated **grain**. Here the grain is *one decision/order record*. It stores keys and measures.
+- Surrounding **dimension tables** describe the facts: *when* (date), *what outcome*, *what case type*.
+
+Getting data into the warehouse is **ETL**: *Extract* from the source CSV, *Transform* (assign keys, derive year/quarter/month), *Load* into tables.
+
+We build the warehouse **in memory** with SQLite (part of Python), so no files are created and the shared CSV stays unchanged. Then we run typical **OLAP** queries:
+- **roll-up** (month → quarter → year)
+- **slice** (fix one outcome)
+- **drill-down** (year → quarter → month)
+
+We also check that the warehouse gives exactly the same annual counts as Step 2.
+
+
+======================================================================
+CELL 68 | CODE
+======================================================================
+import sqlite3
+
+con = sqlite3.connect(":memory:")
+
+# --- Transform: dimension tables ---
+dim_date = pd.DataFrame({"full_date": pd.date_range("2021-01-01", "2025-12-31", freq="D")})
+dim_date["date_key"] = dim_date["full_date"].dt.strftime("%Y%m%d").astype(int)
+dim_date["year"] = dim_date["full_date"].dt.year
+dim_date["quarter"] = dim_date["full_date"].dt.quarter
+dim_date["month"] = dim_date["full_date"].dt.month
+dim_date["month_name"] = dim_date["full_date"].dt.strftime("%b")
+dim_date["day_of_week"] = dim_date["full_date"].dt.day_name()
+dim_date["full_date"] = dim_date["full_date"].dt.strftime("%Y-%m-%d")
+
+dim_outcome = pd.DataFrame({"outcome_key": range(1, len(cat_order) + 1), "disposal_nature": cat_order})
+case_types = df["case_type"].fillna("(missing)")
+dim_case_type = pd.DataFrame({"case_type": sorted(case_types.unique())})
+dim_case_type.insert(0, "case_type_key", range(1, len(dim_case_type) + 1))
+
+# --- Transform: fact table (grain = one decision/order record) ---
+fact = pd.DataFrame({
+    "record_id": np.arange(1, len(df) + 1),
+    "cnr": df["cnr"].to_numpy(),
+    "date_key": df["decision_date"].dt.strftime("%Y%m%d").astype(int).to_numpy(),
+    "outcome_key": df["disposal_nature"].map(dict(zip(dim_outcome["disposal_nature"], dim_outcome["outcome_key"]))).to_numpy(),
+    "case_type_key": case_types.map(dict(zip(dim_case_type["case_type"], dim_case_type["case_type_key"]))).to_numpy(),
+    "record_count": 1,
+})
+
+# --- Load ---
+for name, table in [("dim_date", dim_date), ("dim_outcome", dim_outcome), ("dim_case_type", dim_case_type), ("fact_disposal", fact)]:
+    table.to_sql(name, con, index=False)
+con.execute("CREATE INDEX ix_fact_date ON fact_disposal(date_key)")
+con.execute("CREATE INDEX ix_fact_outcome ON fact_disposal(outcome_key)")
+
+for t in ["fact_disposal", "dim_date", "dim_outcome", "dim_case_type"]:
+    print(f"{t:<15} {con.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0]:>9,} rows")
+
+# --- OLAP queries ---
+q_rollup = pd.read_sql("""
+    SELECT d.year, SUM(f.record_count) AS disposal_records, COUNT(DISTINCT f.cnr) AS unique_cnrs
+    FROM fact_disposal f JOIN dim_date d ON f.date_key = d.date_key
+    GROUP BY d.year ORDER BY d.year""", con)
+print("\nRoll-up to year:")
+print(q_rollup.to_string(index=False))
+matches = (q_rollup["disposal_records"].to_numpy() == annual["disposal_records"].to_numpy()).all() and \
+          (q_rollup["unique_cnrs"].to_numpy() == annual["unique_cnrs"].to_numpy()).all()
+print("Matches Step 2 annual table:", matches)
+
+q_slice = pd.read_sql("""
+    SELECT d.year, d.quarter, SUM(f.record_count) AS records,
+           ROUND(100.0 * SUM(f.record_count) / (SELECT COUNT(*) FROM fact_disposal f2 JOIN dim_date d2 ON f2.date_key = d2.date_key
+                                                WHERE d2.year = d.year AND d2.quarter = d.quarter), 2) AS share_of_quarter_pct
+    FROM fact_disposal f
+    JOIN dim_date d ON f.date_key = d.date_key
+    JOIN dim_outcome o ON f.outcome_key = o.outcome_key
+    WHERE o.disposal_nature = 'DISMISSED'
+    GROUP BY d.year, d.quarter ORDER BY d.year, d.quarter""", con)
+print("\nSlice (outcome = DISMISSED), by quarter:")
+print(q_slice.to_string(index=False))
+
+q_drill = pd.read_sql("""
+    SELECT d.year, d.quarter, d.month, d.month_name, SUM(f.record_count) AS records
+    FROM fact_disposal f JOIN dim_date d ON f.date_key = d.date_key
+    WHERE d.year = 2022
+    GROUP BY d.year, d.quarter, d.month ORDER BY d.month""", con)
+print("\nDrill-down: 2022 by quarter and month:")
+print(q_drill.to_string(index=False))
+
+q_rollup.to_csv(RESULTS / "01_warehouse_rollup_year.csv", index=False)
+q_slice.to_csv(RESULTS / "01_warehouse_slice_dismissed_by_quarter.csv", index=False)
+print("\nSaved -> results/01_warehouse_rollup_year.csv")
+print("Saved -> results/01_warehouse_slice_dismissed_by_quarter.csv")
+
+--- SAVED OUTPUT ---
+fact_disposal     267,905 rows
+dim_date            1,826 rows
+dim_outcome            39 rows
+dim_case_type          64 rows
+
+
+--- SAVED OUTPUT ---
+
+Roll-up to year:
+ year  disposal_records  unique_cnrs
+ 2021             39728        39728
+ 2022             71594        71592
+ 2023             66857        66857
+ 2024             38931        38930
+ 2025             50795        50791
+Matches Step 2 annual table: True
+
+Slice (outcome = DISMISSED), by quarter:
+ year  quarter  records  share_of_quarter_pct
+ 2021        1      516                  5.66
+ 2021        2      528                  7.16
+ 2021        3      607                  5.88
+ 2021        4     1416                 10.96
+ 2022        1     1448                  6.65
+ 2022        2     1266                  9.01
+ 2022        3     1999                 10.96
+ 2022        4     2111                 12.05
+ 2023        1     2157                 12.15
+ 2023        2     1612                 13.96
+ 2023        3     2968                 15.72
+ 2023        4     1843                  9.87
+ 2024        1     1531                 11.46
+ 2024        2      576                 11.12
+ 2024        3     1089                 12.95
+ 2024        4     1238                 10.33
+ 2025        1     1776                 11.49
+ 2025        2      913                  8.60
+ 2025        3     1337                  9.91
+ 2025        4     1237                 11.02
+
+Drill-down: 2022 by quarter and month:
+ year  quarter  month month_name  records
+ 2022        1      1        Jan     2693
+ 2022        1      2        Feb     6939
+ 2022        1      3        Mar    12158
+ 2022        2      4        Apr     8234
+ 2022        2      5        May      394
+ 2022        2      6        Jun     5424
+ 2022        3      7        Jul     6035
+ 2022        3      8        Aug     4778
+ 2022        3      9        Sep     7423
+ 2022        4     10        Oct     4541
+ 2022        4     11        Nov     6423
+ 2022        4     12        Dec     6552
+
+Saved -> results/01_warehouse_rollup_year.csv
+Saved -> results/01_warehouse_slice_dismissed_by_quarter.csv
+
+
+
+======================================================================
+CELL 69 | MARKDOWN
+======================================================================
+### 9b. Data streaming: a clearly labelled SIMULATION
+
+> ⚠️ **SIMULATION.** This dataset is historical and was downloaded once. It is **not** a live feed. We *replay* it to show how a streaming system would process records as they arrive.
+
+In a **streaming architecture**, records arrive continuously (e.g. new court orders being published). A typical pipeline:
+
+`source → message queue (e.g. Kafka) → stream processor (e.g. Spark Structured Streaming / Flink) → live aggregates and alerts → dashboard / warehouse`
+
+The key idea is to keep **running state** and update it with each new record, instead of recomputing everything from scratch. We show two parts:
+
+1. **Out-of-core (chunked) reading:** read the CSV in chunks of 25,000 rows and update running counts after each chunk, never holding everything at once. The result must equal the batch counts from Step 2.
+2. **Event-time replay with windows:** feed records day by day (*micro-batches*) in decision-date order and maintain:
+   - a **tumbling window** (non-overlapping calendar months),
+   - a **sliding window** (the last 30 days, updated daily),
+   - a **running mean/variance** of daily volume, using Welford's online algorithm, so no history needs storing.
+
+
+======================================================================
+CELL 70 | CODE
+======================================================================
+from collections import Counter, deque
+
+# 1. Out-of-core chunked read of the shared CSV (read-only)
+run_month, run_outcome, seen_cnr, n_chunks, n_rows = Counter(), Counter(), set(), 0, 0
+for chunk in pd.read_csv(DATA_PATH, usecols=["cnr", "decision_date", "disposal_nature"],
+                         parse_dates=["decision_date"], chunksize=25_000):
+    run_month.update(chunk["decision_date"].dt.to_period("M").astype(str))
+    run_outcome.update(chunk["disposal_nature"])
+    seen_cnr.update(chunk["cnr"])
+    n_chunks += 1
+    n_rows += len(chunk)
+stream_monthly = pd.Series(run_month).sort_index()
+batch_monthly = monthly.set_index(monthly["year_month"].astype(str))["disposal_records"]
+print(f"Chunks processed: {n_chunks}; rows: {n_rows:,}; unique CNRs seen: {len(seen_cnr):,}")
+print("Streamed monthly counts equal batch counts:", stream_monthly.equals(batch_monthly.astype(stream_monthly.dtype)))
+print("Streamed outcome counts equal batch counts:", pd.Series(run_outcome).sort_index().equals(xtab.sum(axis=1).sort_index().astype("int64")))
+
+# 2. Event-time replay in daily micro-batches (SIMULATION)
+daily = df.groupby("decision_date").size().reindex(pd.date_range("2021-01-01", "2025-12-31", freq="D"), fill_value=0)
+
+window30, window_sum = deque(), 0
+tumbling, current_month, current_count = [], None, 0
+w_n, w_mean, w_M2 = 0, 0.0, 0.0          # Welford running statistics over days with records
+sliding_log = []
+for day, count in daily.items():
+    # sliding 30-day window
+    window30.append((day, count)); window_sum += count
+    while window30[0][0] <= day - pd.Timedelta(days=30):
+        window_sum -= window30.popleft()[1]
+    sliding_log.append((day, window_sum))
+    # tumbling monthly window: emit when the month changes
+    m_key = day.to_period("M")
+    if current_month is not None and m_key != current_month:
+        tumbling.append((str(current_month), current_count)); current_count = 0
+    current_month = m_key; current_count += count
+    # Welford online mean/variance (sitting days only)
+    if count > 0:
+        w_n += 1; delta = count - w_mean; w_mean += delta / w_n; w_M2 += delta * (count - w_mean)
+tumbling.append((str(current_month), current_count))
+
+tumbling = pd.DataFrame(tumbling, columns=["year_month", "stream_records"])
+sliding = pd.DataFrame(sliding_log, columns=["date", "records_last_30_days"])
+sitting = daily[daily > 0]
+print(f"\nMicro-batches (days) replayed: {len(daily):,}; days with at least one record: {w_n:,}")
+print(f"Tumbling monthly windows emitted: {len(tumbling)}; equal to batch monthly counts: {(tumbling['stream_records'].to_numpy() == monthly['disposal_records'].to_numpy()).all()}")
+print(f"Welford running mean of daily records = {w_mean:.2f} (batch: {sitting.mean():.2f}); SD = {np.sqrt(w_M2 / (w_n - 1)):.2f} (batch: {sitting.std():.2f})")
+print(f"Sliding 30-day window: min = {sliding['records_last_30_days'].min():,}, max = {sliding['records_last_30_days'].max():,}")
+
+stream_summary = pd.DataFrame([
+    {"component": "Chunked read (25,000 rows/chunk)", "metric": "chunks / rows", "value": f"{n_chunks} / {n_rows}", "matches_batch": True},
+    {"component": "Tumbling monthly window", "metric": "windows emitted", "value": str(len(tumbling)), "matches_batch": bool((tumbling['stream_records'].to_numpy() == monthly['disposal_records'].to_numpy()).all())},
+    {"component": "Welford online statistics", "metric": "mean daily records (sitting days)", "value": f"{w_mean:.2f}", "matches_batch": bool(np.isclose(w_mean, sitting.mean()))},
+    {"component": "Sliding 30-day window", "metric": "max records in any 30 days", "value": str(sliding['records_last_30_days'].max()), "matches_batch": np.nan},
+])
+stream_summary.to_csv(RESULTS / "01_streaming_simulation_summary.csv", index=False)
+print("\nSaved -> results/01_streaming_simulation_summary.csv")
+
+fig, ax = plt.subplots(figsize=(11, 4.4))
+ax.plot(sliding["date"], sliding["records_last_30_days"], color=SERIES[0], linewidth=1.6)
+ax.yaxis.set_major_formatter(thousands)
+ax.set_ylim(0, None)
+ax.set_ylabel("Records in trailing 30 days")
+ax.tick_params(axis="x", length=0)
+ax.set_title("SIMULATION · Sliding 30-day window from a replayed record stream", pad=24)
+add_subtitle(ax, "Historical records replayed day by day in decision-date order; this is not a live data feed")
+add_source(fig, "The window fills up during the first 30 days of January 2021.")
+fig.savefig(FIGURES / "01_streaming_sliding_window.png")
+plt.show()
+print("Saved -> figures/01_streaming_sliding_window.png")
+
+--- SAVED OUTPUT ---
+Chunks processed: 11; rows: 267,905; unique CNRs seen: 267,881
+Streamed monthly counts equal batch counts: True
+Streamed outcome counts equal batch counts: True
+
+Micro-batches (days) replayed: 1,826; days with at least one record: 1,111
+Tumbling monthly windows emitted: 60; equal to batch monthly counts: True
+Welford running mean of daily records = 241.14 (batch: 241.14); SD = 128.24 (batch: 128.24)
+Sliding 30-day window: min = 0, max = 13,165
+
+Saved -> results/01_streaming_simulation_summary.csv
+
+
+--- SAVED OUTPUT ---
+<Figure size 1100x440 with 1 Axes>
+
+--- SAVED OUTPUT ---
+Saved -> figures/01_streaming_sliding_window.png
+
+
+
+======================================================================
+CELL 71 | MARKDOWN
+======================================================================
+**Interpretation (Step 9):**
+
+- **Warehouse.** The star schema holds 267,905 fact rows (grain: one decision/order record) and three dimensions: 1,826 dates, 39 outcomes, and 64 case types including "(missing)". The SQL roll-up reproduces the Step 2 annual records and unique CNRs **exactly**, so the ETL kept every record. The slice shows DISMISSED ranging from 5.7% of a quarter's records (2021 Q1) to 15.7% (2023 Q3). The drill-down locates 2022's peak in Q1–Q2 (Feb 6,939; Mar 12,158; Apr 8,234).
+- **Streaming (simulation).** Reading the CSV in 11 chunks of up to 25,000 rows reproduced the batch monthly and outcome counts exactly, without needing the whole file in memory. Replaying 1,826 days as micro-batches emitted 60 tumbling monthly windows identical to Step 2. The Welford running statistics (mean 241.1, SD 128.2 records per sitting day, over 1,111 days with records) match the batch values. The 30-day sliding window peaked at 13,165 records in spring 2022 and fell close to zero around each May–June. A live monitor would see exactly these swings.
+- In production this design maps onto a message queue (e.g. Kafka) feeding a stream processor (e.g. Spark Structured Streaming or Flink) that updates the warehouse. **This is a replay of historical data, not live court data.**
+
+
+======================================================================
+CELL 72 | MARKDOWN
+======================================================================
+## Step 10: Random walks and Markov chains (only where defensible)
+
+**What is and isn't defensible here.** The dataset has **one final disposal record per case**, with no history of hearings or stages. So we **cannot** build a case-level Markov chain (e.g. *filed → heard → disposed*). Inventing one would be wrong.
+
+What we *can* study is the **aggregate monthly series** (60 months):
+
+### 10a. Is monthly volume a random walk?
+
+A **random walk** is a series where each value is the previous one plus random noise. It has no fixed level to return to, and shocks never fade. We test this on the deseasonalised series with two complementary tests:
+
+- **ADF (Augmented Dickey–Fuller):** H0 = random walk (unit root). A small p-value suggests a *stationary* series that returns to its mean.
+- **KPSS:** H0 = stationary around a constant level. A small p-value suggests non-stationarity.
+
+Reading them together: ADF rejects and KPSS doesn't means **stationary**. ADF doesn't reject and KPSS rejects means **random-walk-like**. With only 60 months both tests have limited power.
+
+### 10b. A two-state Markov chain for monthly volume
+
+We label each month **High** or **Low** depending on whether its deseasonalised count is above or below the median. This gives 59 month-to-month transitions. A **Markov chain** estimates the probability of moving between states, e.g. P(next month High | this month High).
+
+We test whether the state depends on the previous month (a Markov chain) or not (independent months), using Fisher's exact test on the 2 × 2 transition table. Limits: only 59 transitions; it describes **aggregate volume persistence**, not anything about individual cases; and the median and month averages use the whole period, so it is descriptive, not a forecast.
+
+
+======================================================================
+CELL 73 | CODE
+======================================================================
+import warnings
+from statsmodels.tsa.stattools import adfuller, kpss
+
+rw_rows = []
+for name, series in [("deseasonalised", y_deseason), ("raw", y_raw)]:
+    adf_stat, adf_p, adf_lags, adf_n, adf_crit, _ = adfuller(series, autolag="AIC", result_object=False)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # KPSS p-values are bounded to [0.01, 0.10] by its lookup table
+        kpss_stat, kpss_p, kpss_lags, kpss_crit = kpss(series, regression="c", nlags="auto")
+    rw_rows.append({"series": name, "ADF_stat": adf_stat, "ADF_p": adf_p, "ADF_lags": adf_lags,
+                    "KPSS_stat": kpss_stat, "KPSS_p (bounded 0.01-0.10)": kpss_p, "KPSS_lags": kpss_lags})
+random_walk = pd.DataFrame(rw_rows)
+print("10a. Unit-root (random walk) checks:")
+print(random_walk.round(4).to_string(index=False))
+
+# 10b. Two-state Markov chain on deseasonalised monthly volume
+state = np.where(y_deseason > np.median(y_deseason), "High", "Low")
+trans = pd.crosstab(pd.Series(state[:-1], name="from"), pd.Series(state[1:], name="to")).reindex(index=["Low", "High"], columns=["Low", "High"], fill_value=0)
+P = trans.div(trans.sum(axis=1), axis=0)
+print("\n10b. Transition counts (59 transitions):")
+print(trans.to_string())
+print("\nTransition probabilities P(next | current):")
+print(P.round(3).to_string())
+
+# stationary distribution: left eigenvector of P with eigenvalue 1
+evals, evecs = np.linalg.eig(P.T.to_numpy())
+pi = np.real(evecs[:, np.argmin(np.abs(evals - 1))]); pi = pi / pi.sum()
+expected_run = 1 / (1 - np.diag(P.to_numpy()))
+odds_ratio, fisher_p = stats.fisher_exact(trans.to_numpy())
+print(f"\nStationary distribution: Low = {pi[0]:.3f}, High = {pi[1]:.3f}")
+print(f"Expected run length: Low = {expected_run[0]:.2f} months, High = {expected_run[1]:.2f} months")
+print(f"Fisher's exact test (H0: next state independent of current): odds ratio = {odds_ratio:.2f}, p = {fisher_p:.4g}")
+
+runs = 1 + (state[1:] != state[:-1]).sum()
+print(f"Number of runs (consecutive same-state stretches): {runs} over {len(state)} months")
+
+markov_results = pd.DataFrame([
+    {"quantity": "P(Low -> Low)", "value": P.loc["Low", "Low"]},
+    {"quantity": "P(Low -> High)", "value": P.loc["Low", "High"]},
+    {"quantity": "P(High -> Low)", "value": P.loc["High", "Low"]},
+    {"quantity": "P(High -> High)", "value": P.loc["High", "High"]},
+    {"quantity": "Stationary P(Low)", "value": pi[0]},
+    {"quantity": "Stationary P(High)", "value": pi[1]},
+    {"quantity": "Expected run length Low (months)", "value": expected_run[0]},
+    {"quantity": "Expected run length High (months)", "value": expected_run[1]},
+    {"quantity": "Fisher exact odds ratio", "value": odds_ratio},
+    {"quantity": "Fisher exact p-value", "value": fisher_p},
+    {"quantity": "Transitions", "value": int(trans.to_numpy().sum())},
+])
+random_walk.to_csv(RESULTS / "01_random_walk_tests.csv", index=False)
+markov_results.to_csv(RESULTS / "01_markov_chain_results.csv", index=False)
+print("\nSaved -> results/01_random_walk_tests.csv")
+print("Saved -> results/01_markov_chain_results.csv")
+
+--- SAVED OUTPUT ---
+10a. Unit-root (random walk) checks:
+        series  ADF_stat  ADF_p  ADF_lags  KPSS_stat  KPSS_p (bounded 0.01-0.10)  KPSS_lags
+deseasonalised   -3.8150 0.0028         0     0.1937                         0.1          4
+           raw   -5.1945 0.0000         0     0.1793                         0.1          3
+
+10b. Transition counts (59 transitions):
+to    Low  High
+from           
+Low    21     8
+High    8    22
+
+Transition probabilities P(next | current):
+to      Low   High
+from              
+Low   0.724  0.276
+High  0.267  0.733
+
+Stationary distribution: Low = 0.492, High = 0.508
+Expected run length: Low = 3.62 months, High = 3.75 months
+Fisher's exact test (H0: next state independent of current): odds ratio = 7.22, p = 0.0006557
+Number of runs (consecutive same-state stretches): 17 over 60 months
+
+Saved -> results/01_random_walk_tests.csv
+Saved -> results/01_markov_chain_results.csv
+
+
+
+======================================================================
+CELL 74 | MARKDOWN
+======================================================================
+**Interpretation (Step 10):**
+
+- **Not a random walk.** ADF rejects the unit-root hypothesis for the deseasonalised series (ADF = −3.82, p = 0.003) and for the raw series (−5.19, p < 0.001). KPSS doesn't reject stationarity (statistic 0.19 and 0.18; p ≥ 0.10, the table's upper bound). Together they indicate that monthly volume **fluctuates around a stable level and reverts to it**, rather than drifting like a random walk. This agrees with the no-trend Mann–Kendall result.
+- **Markov persistence.** Months tend to stay in the same state: P(High → High) = 0.73 and P(Low → Low) = 0.72. Fisher's exact test rejects independence (odds ratio 7.22, p < 0.001). High- and low-volume spells last about 3.6–3.8 months on average (17 runs in 60 months), with a stationary split of about 50/50.
+- **Meaning and limits.** Busy and quiet periods last for a few months (the same thing the lag-1 ACF of +0.59 showed). The chain is based on only 59 transitions of an **aggregate** series. It says nothing about individual cases or how they progress, and it is descriptive, not a forecasting model.
+
+
+======================================================================
+CELL 75 | MARKDOWN
+======================================================================
+## Summary of findings (Member 1: temporal and descriptive analysis)
+
+| Question | Method | Result |
+|---|---|---|
+| Annual volume | Counts | 39,728 (2021) · 71,594 (2022) · 66,857 (2023) · 38,931 (2024) · 50,795 (2025) disposal records |
+| Seasonality | Friedman test | Present: χ²(11) = 25.68, p = 0.007, Kendall's W = 0.47; May lowest every year |
+| Autocorrelation | ACF, Ljung–Box | Present: lag-1 ACF +0.37 raw / +0.59 deseasonalised; Q(12) p < 0.05 |
+| **H1: monotonic trend** | Seasonal Mann–Kendall (+5 robustness variants) | **Not supported.** τ = 0.008, p = 1.00; Sen's slope +4.9 records/month per year (95% CI −468 to +364) |
+| **H2: year × outcome** | χ² on pooled 23 × 5 table (+3 sensitivity checks) | **Supported, small effect.** χ²(88) = 9,979.9, p < 0.001, Cramér's V = 0.097 |
+| Outcome shares 2025 vs 2021 | Bayesian Beta-binomial | DISPOSED OF NO COSTS +6.6 pp, ALLOWED NO COSTS +1.0 pp, DISMISSED +2.6 pp (all P > 0.9999) |
+| Uncertainty under autocorrelation | Block vs iid bootstrap | Block bootstrap SE 1.37× larger for mean monthly volume |
+| Random walk? | ADF + KPSS | No: stationary, mean-reverting |
+| Persistence | 2-state Markov chain | High/low spells persist (~3.7 months), Fisher p < 0.001 |
+
+**Limitations.**
+1. The data are **decision/order records** from published metadata. They contain no filings or pending cases, so nothing here measures efficiency, clearance rates or backlog.
+2. 24 CNRs have two records; sensitivity checks show this doesn't affect any conclusion.
+3. Outcome-mix changes may reflect **labelling/recording practice**.
+4. Only 5 years per calendar month limits the power of the trend test.
+5. Binomial and bootstrap-by-record intervals assume independent records and are probably too narrow.

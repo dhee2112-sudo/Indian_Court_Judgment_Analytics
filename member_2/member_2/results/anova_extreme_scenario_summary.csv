@@ -1,0 +1,6 @@
+Scenario,Total Records,Excluded Records,Excluded Percentage,Capped Records,Retention Percentage,Minimum Duration,Maximum Duration,Unique CNRs,Available Case-Type Groups
+Primary Analysis,266549,0,0.0,0,100.0,0,14495,266526,27
+IQR Exclusion,253578,12971,4.866272242627059,0,95.13372775737294,0,5150,253558,26
+99th Percentile Exclusion,263908,2641,0.9908121958814328,0,99.00918780411857,0,6805,263885,27
+99th Percentile Upper Capping,266549,0,0.0,2641,100.0,0,6805,266526,27
+Repeated CNR and IQR Exclusion,253537,13012,4.881654029840667,0,95.11834597015934,0,5150,253537,26

@@ -1,0 +1,7 @@
+Hypothesis,Significance Scenario,Scenarios,Minimum_Power,Maximum_Power,Scenarios_Meeting_Target
+H1,Bonferroni,6,0.024013414227240966,1.0,5
+H1,Original,6,0.06750492143722724,1.0,5
+H2,Bonferroni,6,0.01819275081876042,1.0,3
+H2,Original,6,0.053635114919692625,1.0,3
+H3,Bonferroni,6,0.024678421663775492,0.9602153558241272,1
+H3,Original,6,0.066506414316969,0.9856362727288805,2

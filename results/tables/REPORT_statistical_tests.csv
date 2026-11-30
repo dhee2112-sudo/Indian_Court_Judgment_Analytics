@@ -1,0 +1,4 @@
+Analysis,Statistic,P_value,Effect_size,Sample_size,P_value_display
+Kruskal-Wallis: Case type,50510.4281,0.0,,266914.0,<0.001
+Epsilon-squared: Case type,0.1891,,0.1891,266914.0,—
+Mann-Whitney U: Judge groups,3348630678.0,0.0,-0.1963,267138.0,<0.001

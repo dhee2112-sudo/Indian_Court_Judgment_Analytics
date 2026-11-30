@@ -1,0 +1,4 @@
+Calculation Method,G-Statistic,Absolute Difference
+Log-Likelihood Difference,8052.059323601192,0.0
+Direct Contingency Calculation,8052.059323600826,3.6561687011271715e-10
+SciPy G-Test,8052.059323600826,3.6561687011271715e-10

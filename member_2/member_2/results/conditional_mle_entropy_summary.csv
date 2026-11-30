@@ -1,0 +1,7 @@
+Measure,Value
+Single-Judge Entropy,1.8604257567604228
+Multi-Judge Entropy,2.0252340377559195
+Pooled Outcome Entropy,1.897739282458119
+Weighted Conditional Entropy,1.8827088198182107
+Entropy Reduction,0.01503046263990826
+Likelihood Improvement Per Record,0.015030462639908444
