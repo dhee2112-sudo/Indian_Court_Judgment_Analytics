@@ -17,6 +17,17 @@ The study is exploratory and observational. It does not establish causation or d
 - Develop and evaluate regression and classification models.
 - Interpret results and analytical limitations.
 
+## Dataset Source
+
+This project uses data from the **Indian High Court Judgments** dataset, available through the Registry of Open Data on AWS.
+
+- **Official Dataset:** https://registry.opendata.aws/indian-high-court-judgments/
+- **Original Dataset Documentation:** https://github.com/vanga/indian-high-court-judgments
+- **Source:** eCourts website
+- **Licence:** CC-BY-4.0
+
+The project uses the relevant Telangana High Court records covering the period 2021–2025. The dataset was processed and prepared for statistical analysis and machine learning.
+
 ## Dataset
 
 - Institution: Telangana High Court
